@@ -3,7 +3,7 @@
 Where the project stands, with the evidence for each claim. Reconciled by the `status` skill;
 `AGENTS.md` holds the standing rules and does not repeat what is here.
 
-Last updated: 2026-11-21.
+Last updated: 2026-12-02.
 
 ## Now
 
@@ -133,6 +133,48 @@ velocity integral's mean -226 -> +728, peaking at 1905/2000 while driving. It st
 Evidence: `sessions/artefacts/2026-11-19/2026-11-19-camera-mass-hold.txt`. Not yet done: baseline
 measurement, splitter node, calibration.
 
+**2D lidar fitted and publishing (2026-11-27, car disarmed throughout).** WitMotion D6 (Guoke
+COIN-D6) on the top plate, through its own USB-UART adapter (CH340 `1a86:7523`) to the Q6A.
+`ros-jazzy-coin-d4-driver` 1.0.1 (apt), `version:=4`: its checksum passed 522/523 packets of a raw
+capture. Measured on the car: `/scan` 10.0 Hz, 400–401 readings (0.9°), nothing on the car within
+0.15 m. Orientation from box/speaker/curtain references: front ~270°, counter-clockwise, so `laser`
+is yawed +π/2 from `base_link` (±~5°); x/y/z not yet measured. Ports now have udev names by product
+ID, `/dev/balance_car` (`7522`) and `/dev/lidar` (`7523`) (`radxa/99-balance-car-serial.rules`,
+installed). **`drive.py`, `check-startup.py`, the Q6A `flash.sh` and the bridge still default to
+`/dev/ttyUSB0`, which is the lidar when both are attached:** pass `/dev/balance_car` until the
+defaults change. Not yet done: lidar fixed with screws (taped), motor-stop-on-exit check,
+static transform, a hold to measure the mass effect. Details: `radxa/balance-car-README.md`,
+`sessions/2026-11-27.md`.
+
+**Brass-cage redesign: CAD study, preferred layout chosen by the operator 2026-12-01.**
+`brass-redesign/cad/16-low-rails-display.sc` (local-only; 00–15 kept as the explored variants).
+It keeps the stock Yahboom plate and motor mounts, with these changes:
+- both packs lie flat in a printed box on the plate;
+- the YB board and the Q6A sit side by side on its deck;
+- the sonar sits between the camera lenses, flush with a printed fascia;
+- a 2.08" 256×64 SH1122 SPI OLED goes above the camera, as a candidate only (not owned);
+- the lidar sits on a brass-hung plate 5 mm above the heatsink, with its scan plane ~154 mm and
+  its top ~162 mm off the floor;
+- a Ø4×0.5 brass frame (~89 g, ~1.9 m), with the belt rails lowered to clear the board side
+  connectors.
+
+All of it is CAD only; nothing is built or weighed. These rest on assumptions:
+- the camera lens-barrel step;
+- a ±2.5 mm lidar scan band (0.5 mm clear of the top rails);
+- 4.5 mm between the bottom rails and the tyres.
+
+Its tightest fits are under 0.5 mm, so check them before printing. Raising the boards onto a deck
+moves mass up, which bears on the top-mass risk below. Parts modelled from the drawing and the
+caliper photos: `cad/part-witmotion-d6-lidar.sc`, `cad/part-elp-stereo-camera.sc`. Start guide:
+`brass-redesign/2026-11-28-cad-start-guide.md`.
+
+**Plan Step 3 started (2026-11-21):** `dc0badd` adds the `$M` motion-frame encoder to
+`balance_car_core`, so the bridge can send frames itself; host suite 150/150 per its commit
+message. The command gate (`command_gate.hpp/.cpp`, 2026-12-02) passes zero unless the car has said
+`ARMED` and the latest command is under 200 ms old, capped at 50 mm/s and 10 deg/s. Host suite
+155/155; Q6A colcon 68 tests, 0 failures
+(`sessions/artefacts/2026-12-02/q6a-core-command-gate-colcon-pasted.txt`). No bridge node uses it yet.
+
 **Workstation (2026-11-14):** development now also runs on the Ubuntu 24.04 side of the dual boot
 (`plans/2026-11-13-ubuntu-workstation-switchover.md`, in-progress). `tools/switch-check.sh` runs at
 session start. On 2026-11-14 the public history was rewritten to remove personal emails, so hashes
@@ -181,8 +223,7 @@ are verified on the Q6A.
 **Forward roadmap:** `plans/2026-11-01-feature-roadmap.md` (in-progress) sequences what follows:
 camera, expression display, odometry and bounded moves, a read-only LLM, a model router across
 Q6A/LAN/cloud models, voice, LiDAR, LLM-proposed actions, and a TypeScript web app starting as a
-reporting dashboard. The stereo camera is fitted (above); a LiDAR is on order (operator,
-2026-11-19); no display is owned. Agent recommendation, not decided: sonar stays the stop layer and
+reporting dashboard. The stereo camera and a 2D lidar are fitted (above); no display is owned. Agent recommendation, not decided: sonar stays the stop layer and
 is not used for mapping; odometry v1 next; a sonar/LiDAR/stereo/fused comparison once the LiDAR
 arrives. Stage 10 and historical motion follow-ups remain open.
 
@@ -281,7 +322,8 @@ additional yaw tests as `2d5acd8`. These source checkpoints do not identify a fl
 **Radxa Dragon Q6A stack mounted 2026-10-17:** about +360 g on a ~1 kg car (Q6A/heatsink
 179 g, power bank/cable 164 g, standoffs). With corrected motor plugs it balanced on the earlier
 gains (`devlog/artefacts/2026-10-17-q6a-balance.txt`: untouched ±3.3°, holds +48/−174/+185 mm).
-Cable-free operation works: car Type-C to Q6A USB (`/dev/ttyUSB0`, ch341 built in), driving
+Cable-free operation works: car Type-C to Q6A USB (`/dev/balance_car` since 2026-11-27; was
+`/dev/ttyUSB0`, ch341 built in), driving
 through `tools/drive.py` over SSH, flashing through CH340 with `stm32flash` and the existing
 Q6A `~/balance-car/flash.sh`.
 Quit disarm is exercised; dropped-SSH-session disarm is written but not hardware-verified.
@@ -406,7 +448,8 @@ at the earlier `3a8e648` configuration, not the larger current limit. Battery cu
 `FAULT_INJECT` absent. Governor unchanged:
 ±100 mm/s, ±30 deg/s, 200 mm/s², 60 deg/s², 250 ms. Latest full Windows host build/CTest
 **148/148 passed (2026-11-07)**; latest saved Docker suite remains 96/96 (2026-10-30).
-Ubuntu host build/CTest **148/148** before and after the 2026-11-21 refactor.
+Ubuntu host build/CTest **148/148** before and after the 2026-11-21 refactor; 150/150 at `dc0badd`
+(per its commit message).
 Running image: `3ec0d3b` plus `mid_angle` 4.0 in an uncommitted `main.cpp`, built on Ubuntu in
 `build-fw-linux/` (GCC 15.2.1, -O0), `firmware.bin` 52,680 bytes, SHA-256 `6aa3ab09bc24ed94…`, flashed
 2026-11-21 through the Q6A. It is the only source state never committed: `9d50c94` has 3.5. The Q6A
@@ -497,8 +540,8 @@ These were once listed as gates to free balancing and demonstrably were not. The
 | Reboot while armed | Two reboots while armed/driving: 2026-10-10 and 2026-10-17 at 30.55 s of the first limit 400 run (USB dropped, BOOT 1.2 s later, disarmed, then fell). Power loss was inferred, not electrically measured. On 2026-10-24 CH340 remained present with the switch off, so adapter presence cannot establish MCU power. No third armed reboot shown today; cause still unknown. | before a run where a fall would cause damage, or a third occurrence |
 | Commanded-turn tracking | ff=1/cap 100 now demonstrated both directions and short combined left motion. At zero forward target, ±30°/s requests averaged +8.0/−12.4°/s across mixed windows; max absolute tr 60. Direction works, precise tracking remains weak. Keep gains/cap unchanged through remaining regressions. Earlier ff 16/cap 500 proposal is not the next accepted change. | after link-loss/combined-motion regression, if stronger or more accurate turning is required |
 | Intermittent serial startup | 2026-10-26 receiver-open physical reset captured genuine BOOT/config. Explicit drive-tool DTR/RTS settings restored output and reopening received telemetry. Automatic startup reliability and electrical cause remain unresolved; no pin measurements. See Now. | any recurrence; establish supported upright RX before arming, power off before handling when disarm is unacknowledged |
-| Camera mass offset | Temporary taped camera shifted the balance point ~3.5° and left a standing velocity integral (+728 mean, 1905/2000 peak while driving); inference: less headroom one way, possible creep or asymmetric stopping. | before relying on stop distance or push recovery; when the mount moves or the printed case arrives |
-| Car link re-enumeration with the camera | `/dev/ttyUSB0` was recreated the minute the camera was first plugged into the Q6A; unknown whether the car cable was moved. Streaming did not recreate it. | before driving with both attached: hot-plug the camera with drive.py watching, disarmed |
+| Top mass offset (camera, lidar) | Temporary taped camera shifted the balance point ~3.5° and left a standing velocity integral (+728 mean, 1905/2000 peak while driving); inference: less headroom one way, possible creep or asymmetric stopping. `mid_angle` 4.0 corrected it before the lidar; the lidar (2026-11-27, highest item, off-centre) adds unmeasured mass on top. | before the next armed run: free-balance hold, compare pitch and standing `i` with 3.53° / −61 |
+| Car link re-enumeration with the camera | `/dev/ttyUSB0` was recreated the minute the camera was first plugged into the Q6A; unknown whether the car cable was moved. Streaming did not recreate it. Naming is fixed since 2026-11-27 (`/dev/balance_car`); a re-enumeration still drops an open link. | before driving with both attached: hot-plug the camera with drive.py watching, disarmed |
 | Wheels stalled between the dead-zone offset and breakaway | Inference from 2026-10-17 telemetry, not a direct measurement: wheels stay at rest with commands of ≈1450–1600 PWM after the 1300 offset, so the integral cannot unwind and the car can stand on powered, stalled motors (9 s at ≈1450 in F5). **Raising `DEADZONE` to 1500 made balance oscillate within 0.5 s** (`bal` ±1800–2000 at ~3–5 Hz, `devlog/artefacts/2026-10-17-deadzone-1500.txt`); reverted. | stalls return on the wireless image, or a breakaway measurement is wanted |
 
 **Lean versus creep.** On the earlier chassis, `Ki=4` crept backwards with the velocity integral
