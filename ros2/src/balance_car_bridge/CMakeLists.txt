@@ -10,6 +10,8 @@ find_package(balance_car_core REQUIRED)
 find_package(balance_car_interfaces REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
 
 add_library(range_mapping STATIC src/range_mapping.cpp)
 target_include_directories(range_mapping PUBLIC
@@ -28,7 +30,12 @@ target_compile_options(serial_link PRIVATE -Wall -Wextra)
 
 add_executable(range_bridge src/bridge_node.cpp)
 target_compile_options(range_bridge PRIVATE -Wall -Wextra)
-target_link_libraries(range_bridge serial_link range_mapping rclcpp::rclcpp)
+target_link_libraries(range_bridge
+  serial_link
+  range_mapping
+  rclcpp::rclcpp
+  ${geometry_msgs_TARGETS}
+  ${std_srvs_TARGETS})
 install(TARGETS range_bridge DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
