@@ -52,6 +52,23 @@ public:
         return written == static_cast<ssize_t>(text.size());
     }
 
+    // Waits up to 1 s for bytes the link wrote to the other end.
+    std::string read_available() const
+    {
+        pollfd fds {master_, POLLIN, 0};
+        if (::poll(&fds, 1, 1000) != 1)
+        {
+            return {};
+        }
+        std::array<char, 256> buffer {};
+        const ssize_t n = ::read(master_, buffer.data(), buffer.size());
+        if (n <= 0)
+        {
+            return {};
+        }
+        return std::string(buffer.data(), static_cast<std::size_t>(n));
+    }
+
     void close_master()
     {
         if (master_ >= 0)
@@ -115,5 +132,29 @@ TEST(SerialLinkTest, ReadsArrivingBytesAndReturnsZeroWhenIdle)
     const auto got = link->read_some(buffer);
     ASSERT_TRUE(got.has_value()) << got.error().message();
     EXPECT_EQ(std::string_view(buffer.data(), *got), "RANGE seq=1\n");
+}
+
+TEST(SerialLinkTest, ReadWriteLinkSendsBytes)
+{
+    Pty pty;
+    ASSERT_FALSE(pty.path().empty());
+    auto link = SerialLink::open_read_write(pty.path(), leave);
+    ASSERT_TRUE(link.has_value()) << link.error().message();
+
+    const auto sent = link->write_all("$M,1,30,0*5A\n");
+    ASSERT_TRUE(sent.has_value()) << sent.error().message();
+    EXPECT_EQ(pty.read_available(), "$M,1,30,0*5A\n");
+}
+
+TEST(SerialLinkTest, ReadOnlyLinkRefusesWrites)
+{
+    Pty pty;
+    ASSERT_FALSE(pty.path().empty());
+    auto link = SerialLink::open_read_only(pty.path(), leave);
+    ASSERT_TRUE(link.has_value()) << link.error().message();
+
+    const auto sent = link->write_all("a");
+    ASSERT_FALSE(sent.has_value());
+    EXPECT_EQ(sent.error().value(), EBADF);
 }
 

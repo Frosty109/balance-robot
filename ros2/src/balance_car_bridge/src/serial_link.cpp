@@ -23,9 +23,9 @@ std::error_code last_error() noexcept
 }  // namespace
 
 std::expected<SerialLink, std::error_code>
-SerialLink::open_read_only(const std::string& path, ControlLines lines)
+SerialLink::open_with(const std::string& path, int access, ControlLines lines)
 {
-    const int fd = ::open(path.c_str(), O_RDONLY | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
+    const int fd = ::open(path.c_str(), access | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
     if (fd < 0)
     {
         return std::unexpected(last_error());
@@ -96,6 +96,18 @@ SerialLink::open_read_only(const std::string& path, ControlLines lines)
     return link;
 }
 
+std::expected<SerialLink, std::error_code>
+SerialLink::open_read_only(const std::string& path, ControlLines lines)
+{
+    return open_with(path, O_RDONLY, lines);
+}
+
+std::expected<SerialLink, std::error_code>
+SerialLink::open_read_write(const std::string& path, ControlLines lines)
+{
+    return open_with(path, O_RDWR, lines);
+}
+
 std::expected<std::size_t, std::error_code>
 SerialLink::read_some(std::span<char> buffer) noexcept
 {
@@ -132,6 +144,30 @@ SerialLink::read_some(std::span<char> buffer) noexcept
 
         return std::unexpected(last_error());
     }
+}
+
+std::expected<void, std::error_code>
+SerialLink::write_all(std::string_view bytes) noexcept
+{
+    while (!bytes.empty())
+    {
+        const ssize_t n = ::write(fd_, bytes.data(), bytes.size());
+        if (n < 0)
+        {
+            if (errno == EINTR)
+            {
+                continue;
+            }
+            // EAGAIN included: waiting here would stall the 10 ms read timer.
+            return std::unexpected(last_error());
+        }
+        if (n == 0)
+        {
+            return std::unexpected(std::make_error_code(std::errc::io_error));
+        }
+        bytes.remove_prefix(static_cast<std::size_t>(n));
+    }
+    return {};
 }
 
 SerialLink::SerialLink(SerialLink&& other) noexcept
