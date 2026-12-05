@@ -3,7 +3,7 @@
 Where the project stands, with the evidence for each claim. Reconciled by the `status` skill;
 `AGENTS.md` holds the standing rules and does not repeat what is here.
 
-Last updated: 2026-12-02.
+Last updated: 2026-12-05.
 
 ## Now
 
@@ -146,34 +146,65 @@ defaults change. Not yet done: lidar fixed with screws (taped), motor-stop-on-ex
 static transform, a hold to measure the mass effect. Details: `radxa/balance-car-README.md`,
 `sessions/2026-11-27.md`.
 
-**Brass-cage redesign: CAD study, preferred layout chosen by the operator 2026-12-01.**
-`brass-redesign/cad/16-low-rails-display.sc` (local-only; 00–15 kept as the explored variants).
-It keeps the stock Yahboom plate and motor mounts, with these changes:
-- both packs lie flat in a printed box on the plate;
-- the YB board and the Q6A sit side by side on its deck;
-- the sonar sits between the camera lenses, flush with a printed fascia;
-- a 2.08" 256×64 SH1122 SPI OLED goes above the camera, as a candidate only (not owned);
-- the lidar sits on a brass-hung plate 5 mm above the heatsink, with its scan plane ~154 mm and
-  its top ~162 mm off the floor;
-- a Ø4×0.5 brass frame (~89 g, ~1.9 m), with the belt rails lowered to clear the board side
-  connectors.
+**Brass-cage redesign: CAD study, enclosed-shell design accepted by the operator 2026-12-02.**
+`brass-redesign/cad/38-belt-joint.sc` (local-only; 00–37 kept as the explored steps, and
+`16-low-rails-display.sc` was the open-frame layout chosen on 2026-12-01). The design is now a
+printed shell with brass trim rather than an open brass cage. It keeps the stock Yahboom plate and
+motor mounts, with these changes:
+- a printed upper shell and a rounded lower tub, split at the belt line; 143.5 long × 186 wide ×
+  ~167 mm tall off the floor (modelled);
+- two round display "eyes", stereo camera and sonar on the front face; one 15.2 mm corner radius
+  for body and tub, starting at the outer edge of the eye windows;
+- continuous Ø4 brass rings at belt, rim and roof (R13.2 bends), and four short posts across the
+  5 mm lidar slot;
+- both packs flat, side by side, in a tray on the plate; the YB board and the Q6A side by side on
+  a deck above, both with connectors facing a 140 × 68 mm rear service hatch (Q6A ports 25 mm from
+  the wall, YB connector edge 17 mm);
+- fixings modelled: tray to plate on the stock M2.5 pattern, shell to tray (4 × M3), shell to tub
+  (4 × M3 through the tub wall under the belt), roof screws through the posts, lidar bridge
+  screws, and clamps for camera, sonar and eyes.
 
-All of it is CAD only; nothing is built or weighed. These rest on assumptions:
-- the camera lens-barrel step;
-- a ±2.5 mm lidar scan band (0.5 mm clear of the top rails);
-- 4.5 mm between the bottom rails and the tyres.
+A full-size test-print pack was made on 2026-12-02 for a fit check on a relative's printer
+(believed to be a Creality Ender; model unconfirmed): `39-drawings.sc` holds the drawing and
+exploded views (bodies converted to components), `40-test-print.sc` adds printable mock boards
+and sonar, and `brass-redesign/exports/brass-cage-test-print-2026-12-02/` (with a zip) holds the
+concept views, drawings, 26 STLs, a print guide and the model. Built, not sent. The mock boards'
+holes come from the deck standoffs, so the print can show that the printed parts fit each other,
+not that the real parts fit. Known defects in the pack: the lower-tub STL has a small mesh hole
+near the front corners below the belt, and the roof posts are solid (no screw bore).
 
-Its tightest fits are under 0.5 mm, so check them before printing. Raising the boards onto a deck
-moves mass up, which bears on the top-mass risk below. Parts modelled from the drawing and the
-caliper photos: `cad/part-witmotion-d6-lidar.sc`, `cad/part-elp-stereo-camera.sc`. Start guide:
-`brass-redesign/2026-11-28-cad-start-guide.md`.
+All of it is CAD only; nothing is built, printed or weighed. What it rests on:
+- **Rear tilt:** measured on the exported hull mesh, the tub grounds at ~38.6° backward and ~42.9°
+  forward. The firmware cutoff is 40°, so the rear touches about 1.4° before it. The operator
+  allowed the earlier 45° limit to relax; the final value is not decided.
+- **IMU axes:** the YB board is turned 90° from its current mounting, so the MPU6050 axis mapping
+  changes. Needs a firmware change and a restrained test before this layout is built.
+- **Placeholder parts:** the round display is not a chosen part (Ø38 × 10 module, Ø33 lit area
+  assumed); the Q6A is a Raspberry Pi 5 stand-in with a proxy heatsink (2 mm from the camera); the
+  camera, sonar, eye and lidar mounts are generic clamps without real hole patterns; the YB
+  standoff positions are inferred from the stock standoff pattern.
+- **Tight or unresolved:** tyre clearance at the pocket's inner corner ~2.9 mm (calculated, 5 mm
+  elsewhere); belt-joint clearance 0.2 mm by construction; the hull overlaps the stock
+  chassis-plate model by ~3,940 mm³ (untraced, present since file 26); how the tub passes over the
+  motor shafts; battery access needs the deck and both boards lifted.
+
+Raising the boards onto a deck and adding a shell moves mass up and outward, which bears on the
+top-mass risk below. Session record: `sessions/2026-12-02.md` (CAD and test-print sections); problems:
+`issues/2026-12-02.md`. Parts modelled from the drawing and the caliper photos:
+`cad/part-witmotion-d6-lidar.sc`, `cad/part-elp-stereo-camera.sc`. Start guide (written for the
+open-frame design): `brass-redesign/2026-11-28-cad-start-guide.md`.
 
 **Plan Step 3 started (2026-11-21):** `dc0badd` adds the `$M` motion-frame encoder to
 `balance_car_core`, so the bridge can send frames itself; host suite 150/150 per its commit
 message. The command gate (`command_gate.hpp/.cpp`, 2026-12-02) passes zero unless the car has said
 `ARMED` and the latest command is under 200 ms old, capped at 50 mm/s and 10 deg/s. Host suite
 155/155; Q6A colcon 68 tests, 0 failures
-(`sessions/artefacts/2026-12-02/q6a-core-command-gate-colcon-pasted.txt`). No bridge node uses it yet.
+(`sessions/artefacts/2026-12-02/q6a-core-command-gate-colcon-pasted.txt`); committed as `3c9884c`.
+Write path, step 1, committed as `eb44514`: `SerialLink::open_read_write()` and `write_all()`. Observe mode
+stays `O_RDONLY`, and a write there fails with `EBADF` (pty test). Q6A colcon 70 tests, 0 failures
+(`sessions/artefacts/2026-12-02/q6a-bridge-serial-write-colcon-pasted.txt`). Step 2, control mode
+in `bridge_node.cpp` (`/car/cmd_vel`, 50 ms frames, `/car/arm`/`/car/disarm`), is designed and not
+yet typed. Step 3, disarm on exit, is not started. **Do not arm through the bridge before step 3.**
 
 **Workstation (2026-11-14):** development now also runs on the Ubuntu 24.04 side of the dual boot
 (`plans/2026-11-13-ubuntu-workstation-switchover.md`, in-progress). `tools/switch-check.sh` runs at
@@ -448,8 +479,8 @@ at the earlier `3a8e648` configuration, not the larger current limit. Battery cu
 `FAULT_INJECT` absent. Governor unchanged:
 ±100 mm/s, ±30 deg/s, 200 mm/s², 60 deg/s², 250 ms. Latest full Windows host build/CTest
 **148/148 passed (2026-11-07)**; latest saved Docker suite remains 96/96 (2026-10-30).
-Ubuntu host build/CTest **148/148** before and after the 2026-11-21 refactor; 150/150 at `dc0badd`
-(per its commit message).
+Ubuntu host build/CTest (`build-host-linux/`) **148/148** before and after the 2026-11-21 refactor;
+**155/155** at `3c9884c` (2026-12-02).
 Running image: `3ec0d3b` plus `mid_angle` 4.0 in an uncommitted `main.cpp`, built on Ubuntu in
 `build-fw-linux/` (GCC 15.2.1, -O0), `firmware.bin` 52,680 bytes, SHA-256 `6aa3ab09bc24ed94…`, flashed
 2026-11-21 through the Q6A. It is the only source state never committed: `9d50c94` has 3.5. The Q6A
