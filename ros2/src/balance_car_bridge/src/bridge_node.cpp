@@ -13,6 +13,7 @@
 
 #include <array>
 #include <chrono>
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -36,6 +37,12 @@ constexpr std::size_t max_line_length {256};
 constexpr std::chrono::milliseconds frame_period {50};
 
 using Trigger = std_srvs::srv::Trigger;
+
+// An SSH drop sends SIGHUP; as SIGINT it takes the Ctrl-C path, so the node disarms on exit.
+void forward_hangup(int)
+{
+    std::raise(SIGINT);
+}
 
 std::expected<SerialLink, std::error_code> open_port(const std::string& port, bool control)
 {
@@ -83,6 +90,25 @@ public:
         {
             RCLCPP_INFO(get_logger(), "reading %s read-only; publishing /car/range in frame %s",
                         port_.c_str(), frame_id_.c_str());
+        }
+    }
+
+    // Every exit that unwinds passes here: Ctrl-C, SIGTERM, SIGHUP and thrown errors; SIGKILL does not.
+    ~RangeBridgeNode() override
+    {
+        if (!control_)
+        {
+            return;
+        }
+        const auto sent = link_.write_all(" ");
+        if (sent)
+        {
+            RCLCPP_INFO(get_logger(), "sent disarm on exit");
+        }
+        else
+        {
+            RCLCPP_ERROR(get_logger(), "could not send disarm on exit: %s",
+                         sent.error().message().c_str());
         }
     }
 
@@ -226,6 +252,10 @@ private:
 int main(int argc, char** argv)
 {
     rclcpp::init(argc, argv);
+    // After init, so rclcpp's SIGINT handler is in place when a hangup is forwarded to it.
+    std::signal(SIGHUP, balance_car::bridge::forward_hangup);
+    // A closed terminal or a dead tee must not kill the bridge before it sends the disarm byte.
+    std::signal(SIGPIPE, SIG_IGN);
     int status = 0;
     try
     {

@@ -3,7 +3,7 @@
 Where the project stands, with the evidence for each claim. Reconciled by the `status` skill;
 `AGENTS.md` holds the standing rules and does not repeat what is here.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-11.
 
 ## Now
 
@@ -140,9 +140,9 @@ capture. Measured on the car: `/scan` 10.0 Hz, 400–401 readings (0.9°), nothi
 0.15 m. Orientation from box/speaker/curtain references: front ~270°, counter-clockwise, so `laser`
 is yawed +π/2 from `base_link` (±~5°); x/y/z not yet measured. Ports now have udev names by product
 ID, `/dev/balance_car` (`7522`) and `/dev/lidar` (`7523`) (`radxa/99-balance-car-serial.rules`,
-installed). **`drive.py`, `check-startup.py`, the Q6A `flash.sh` and the bridge still default to
+installed). **`drive.py`, `check-startup.py` and the Q6A `flash.sh` still default to
 `/dev/ttyUSB0`, which is the lidar when both are attached:** pass `/dev/balance_car` until the
-defaults change. Not yet done: lidar fixed with screws (taped), motor-stop-on-exit check,
+defaults change. The bridge defaults to `/dev/balance_car` since `9a0bd28` (2026-12-05). Not yet done: lidar fixed with screws (taped), motor-stop-on-exit check,
 static transform, a hold to measure the mass effect. Details: `radxa/balance-car-README.md`,
 `sessions/2026-11-27.md`.
 
@@ -203,8 +203,22 @@ message. The command gate (`command_gate.hpp/.cpp`, 2026-12-02) passes zero unle
 Write path, step 1, committed as `eb44514`: `SerialLink::open_read_write()` and `write_all()`. Observe mode
 stays `O_RDONLY`, and a write there fails with `EBADF` (pty test). Q6A colcon 70 tests, 0 failures
 (`sessions/artefacts/2026-12-02/q6a-bridge-serial-write-colcon-pasted.txt`). Step 2, control mode
-in `bridge_node.cpp` (`/car/cmd_vel`, 50 ms frames, `/car/arm`/`/car/disarm`), is designed and not
-yet typed. Step 3, disarm on exit, is not started. **Do not arm through the bridge before step 3.**
+in `bridge_node.cpp` (`/car/cmd_vel`, 50 ms frames, `/car/arm`/`/car/disarm`, default port
+`/dev/balance_car`), committed as `9a0bd28` (2026-12-05). Q6A build clean, colcon 70 tests, 0
+failures. Disarmed car test, car on its side in FAULT: `/car/arm` gave `ARM REJECTED reason=angle`,
+so the bridge's bytes reach the car; ≥90 s of control mode with no `FRAME ERR` or `LINK DISARM`;
+104 `cmd_vel` messages at 0.03 m/s left the wheels still (operator observation). Evidence:
+`sessions/artefacts/2026-12-05/2026-12-05-bridge-control.log`. Not measured: that frames actually
+go out at 20 Hz (the firmware is silent about good frames while disarmed; the CH341 has no tx count
+in `/proc/tty/driver/usbserial`); expect `LINK UP` at the first armed run. Not run: `ros2 service
+list` in observe mode. Step 3, disarm on exit, committed 2026-12-11: the node's destructor sends a
+space in control mode, SIGHUP is forwarded as SIGINT, SIGPIPE is ignored
+(`walkthroughs/2026-12-05-bridge-disarm-on-exit.md`). Q6A build 0 warnings, colcon 70 tests, 0
+failures. Disarmed car on its side: `sent disarm on exit` after SIGINT, SIGTERM, SIGHUP and a real
+SSH window close (operator), none in observe mode; no bridge left running. Evidence:
+`sessions/artefacts/2026-12-11/`. Not shown: the car acting on the byte, since a disarmed car prints
+nothing for it; expect `DISARMED reason=key` at the armed trial. The bridge may now arm the car,
+for the plan's restrained armed trial only.
 
 **Workstation (2026-11-14):** development now also runs on the Ubuntu 24.04 side of the dual boot
 (`plans/2026-11-13-ubuntu-workstation-switchover.md`, in-progress). `tools/switch-check.sh` runs at
@@ -248,7 +262,7 @@ armed/disarmed layouts without granting arm permission. The full Windows host bu
 passed **148/148**, zero failures, in **1.93 s**; archived log:
 `sessions/artefacts/2026-11-07/host-ctest-health-telemetry-lasttest.log`.
 Proximity
-stopping and any ROS command path are not implemented. The ROS packages are MIT-licensed (2026-11-14); core install/export rules
+stopping is not implemented; the only ROS command path is the bridge's control mode (above). The ROS packages are MIT-licensed (2026-11-14); core install/export rules
 are verified on the Q6A.
 
 **Forward roadmap:** `plans/2026-11-01-feature-roadmap.md` (in-progress) sequences what follows:
