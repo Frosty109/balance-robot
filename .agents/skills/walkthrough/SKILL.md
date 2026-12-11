@@ -1,33 +1,50 @@
 ---
 name: walkthrough
-description: Write the walkthrough file for a larger code change, explaining how it works, where each piece goes and the syntax it uses, so the user can read it while typing the change. Use when a change adds a class, function, message or node, touches more than one file, or runs past about 20 lines; when the user asks for a walkthrough; or when the user explicitly invokes $walkthrough.
+description: Write the walkthrough file for a larger code change, explaining how it works, where each piece goes and the syntax it uses, so the user can read it and write the functions left to them. Use when a change adds a class, function, message or node, touches more than one file, or runs past about 20 lines; when the user asks for a walkthrough; or when the user explicitly invokes $walkthrough.
 ---
 
 # Change walkthrough
 
-The user is learning embedded C++ and ROS 2 from this project and types most changes from chat
-snippets. Snippets in chat stay focused, one step at a time, with the reasoning. A larger change
-also gets a walkthrough file that explains in more depth how it works and the syntax it uses.
+The user is learning embedded C++ and ROS 2 from this project. The aim is a finished project the
+user can explain, so their time goes on reading each change closely and writing its key logic,
+not on typing listings out. A larger change gets a walkthrough file that explains in depth how it
+works and the syntax it uses.
+
+## Who writes what
+
+- The agent writes the change directly in the tree: headers, pattern code, build files and tests.
+- It leaves the one or two functions that carry the logic for the user. Pick the ones where a
+  wrong mental model would show; skip constructors, getters and anything following a pattern the
+  user has already written.
+- Each is left as a stub that compiles and returns the safe value, under the one-line comment
+  `// Yours to write: the rules are in the walkthrough.`, so the build works and the tests fail.
+- The walkthrough and the chat give each function's rules as numbered steps in words, name the
+  helpers available, and never show its body outside a collapsed `<details>` solution block.
+- Draft and test the full solution outside the tree first, so the rules and tests are known good.
+- The agent builds and runs the host tests, before handing over and again on the user's version.
+  Flashing and armed runs stay with the user.
+- Review what the user writes by saying which rule is unmet and why it matters; give the code
+  only after a second miss on the same rule.
 
 ## When
 
 - Write one when a change adds a class, function, message or node, touches more than one file, or
   runs past about 20 lines. Skip single-value tweaks (a gain, a constant), one-line fixes and
   cosmetic changes.
-- It covers changes the user types and changes the agent makes (`isaac/`, workflow scripts in
-  `tools/`, or work the user has explicitly handed over).
-- Write it alongside the chat snippets, so the user can read it while typing. If this change
-  already has a walkthrough, update it instead of starting another.
+- It covers every such change, including ones the agent writes in full (`isaac/`, workflow
+  scripts in `tools/`).
+- Write it with the change, so the user can read it while writing their functions. If this
+  change already has a walkthrough, update it instead of starting another.
 
 ## Steps
 
 1. Read every file the change touches first, so line numbers and anchors are current.
 2. Write `walkthroughs/YYYY-MM-DD-<slug>.md` (Mermaid renders in a Markdown preview) with the
-   layout below. The chat message gives the snippets as usual, plus the file's link.
+   layout below. The chat message gives the file's link and the rules for the user's functions.
 3. Run `sh tools/sync-vault.sh`, so the vault holds every walkthrough before any is pruned.
 4. Keep at most 10 in the repo: `ls walkthroughs/*.md | sort | head -n -10 | xargs -r rm`. The
    vault copy is never deleted, so it keeps the full history.
-5. After the user types the change, review the diff against the walkthrough. Fix the walkthrough
+5. After the user writes their functions, review the diff against the walkthrough. Fix the walkthrough
    where the agreed code changed, point each `**In the file:**` link at where the new code now
    sits (keep the heading's before-change numbers), and add measured results (build, tests, bench) to "How to test
    it", marked as measured.
@@ -35,7 +52,8 @@ also gets a walkthrough file that explains in more depth how it works and the sy
 
 ## Placing code the user will type
 
-The same rules apply to chat snippets and to walkthroughs.
+For the rare change the user types in full or in part into an existing file. The same rules
+apply to chat snippets and to walkthroughs.
 
 - Name the file and the place by line number: "between lines 87 and 88".
 - Directly under each insertion's heading, link the place: `**In the file:**

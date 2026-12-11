@@ -25,11 +25,12 @@ The battery cutoff is off. Supervised runs only.
 
 ## Working agreement
 
-- The user authors firmware and application source as a deliberate learning workflow. Do not modify
-  files under `src/`, `hal/`, `bsp/`, `stm32/`, `simulation/`, `tests/`, or `ros2/` unless the user
-  explicitly asks the agent to implement the change. Give focused snippets or diffs one step at a
-  time, with the reasoning, and let the user type them.
-- The same applies to CAD in SolidCraft (`brass-redesign/`): the user builds every feature,
+- Code under `src/`, `hal/`, `bsp/`, `stm32/`, `simulation/`, `tests/` and `ros2/` is written
+  jointly (operator, 2026-12-11). The agent writes the change in the tree, except the one or two
+  functions that carry its logic. Those it leaves as compiling stubs for the user to write from
+  rules in words, against tests the agent supplies. The agent builds and runs the host tests. The
+  `walkthrough` skill holds the method. Flashing and armed runs stay with the user.
+- CAD in SolidCraft (`brass-redesign/`) stays hands-on: the user builds every feature,
   sketch and component, and the agent coaches by explaining the concept and the steps (mapped from
   Fusion and SolidWorks, which the user knows). Over the SolidCraft MCP the agent checks the user's
   work with read-only calls (measure, inspect, screenshot, check_parameters). It edits the model only
@@ -57,11 +58,11 @@ The battery cutoff is off. Supervised runs only.
 
 ### Walkthroughs
 
-The user is learning embedded C++ and ROS 2 from this project. Snippets in chat stay focused, one
-step at a time, with the reasoning. A larger change also gets a walkthrough file in
-`walkthroughs/`: one that adds a class, function, message or node, touches more than one file, or
-runs past about 20 lines. Write it with the `walkthrough` skill, which holds the layout, the
-placement markers for code the user types, and the newest-10 limit.
+The user is learning embedded C++ and ROS 2 from this project by reading each change closely and
+writing its key functions. A larger change gets a walkthrough file in `walkthroughs/`: one that
+adds a class, function, message or node, touches more than one file, or runs past about 20 lines.
+Write it with the `walkthrough` skill, which holds the layout, the rules for the functions left
+to the user, the placement markers for code the user types, and the newest-10 limit.
 
 ## Architecture boundaries
 
