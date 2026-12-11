@@ -12,7 +12,7 @@ retained for supervised development after the 2026-10-24 holds, small-push recov
 direction-reversal and turn captures. Residual creep, cycling, hesitation and weak turn-rate
 tracking remain. Stage 10 is still open. Battery cutoff remains off.
 
-**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle.**
+**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Next: Step 4, proximity stopping as a ROS node.**
 **First auto-stop runs (2026-11-21), `--stop-mm 400`, 50 mm/s:** `AUTO STOP reason=obstacle` at
 393 and 395 mm, within 1 ms of the reading; coast ~32 mm by sonar, wheels at rest by ~0.9 s; no
 non-valid readings during either run. Then, unexpectedly, the car rolled back ~80–90 mm (by encoder)
@@ -208,17 +208,26 @@ in `bridge_node.cpp` (`/car/cmd_vel`, 50 ms frames, `/car/arm`/`/car/disarm`, de
 failures. Disarmed car test, car on its side in FAULT: `/car/arm` gave `ARM REJECTED reason=angle`,
 so the bridge's bytes reach the car; ≥90 s of control mode with no `FRAME ERR` or `LINK DISARM`;
 104 `cmd_vel` messages at 0.03 m/s left the wheels still (operator observation). Evidence:
-`sessions/artefacts/2026-12-05/2026-12-05-bridge-control.log`. Not measured: that frames actually
-go out at 20 Hz (the firmware is silent about good frames while disarmed; the CH341 has no tx count
-in `/proc/tty/driver/usbserial`); expect `LINK UP` at the first armed run. Not run: `ros2 service
-list` in observe mode. Step 3, disarm on exit, committed 2026-12-11: the node's destructor sends a
+`sessions/artefacts/2026-12-05/2026-12-05-bridge-control.log`. `LINK UP` 10–40 ms after each arm
+on 2026-12-11 shows the frames arrive; their exact rate is still not measured. Not run: `ros2 service
+list` in observe mode. Step 3, disarm on exit, committed as `4e375a4` (2026-12-11): the node's destructor sends a
 space in control mode, SIGHUP is forwarded as SIGINT, SIGPIPE is ignored
 (`walkthroughs/2026-12-05-bridge-disarm-on-exit.md`). Q6A build 0 warnings, colcon 70 tests, 0
 failures. Disarmed car on its side: `sent disarm on exit` after SIGINT, SIGTERM, SIGHUP and a real
 SSH window close (operator), none in observe mode; no bridge left running. Evidence:
-`sessions/artefacts/2026-12-11/`. Not shown: the car acting on the byte, since a disarmed car prints
-nothing for it; expect `DISARMED reason=key` at the armed trial. The bridge may now arm the car,
-for the plan's restrained armed trial only.
+`sessions/artefacts/2026-12-11/`.
+**Step 3 acceptance, restrained armed trial through the bridge, passed 2026-12-11** (free balance,
+operator at the car, agent running bounded CLI commands; `2026-12-11-armed-trial.log` with
+`-marks.txt`): arm via `/car/arm` gave `ARMED` then `LINK UP`; forward and back 2 s at 50 mm/s moved
+the car the commanded way (encoders, and sonar 563 → 463 mm, 459 → 551 mm); a 9.7°/s left turn turned
+left but weakly (0.3–2.6°/s measured; operator saw it); killing a continuous publisher took the
+target to zero in 0.43 s with the car still balancing; `teleop_twist_keyboard` key release gave
+zero in ~0.3 s; `/car/disarm` gave `LINK DISARM cause=key byte=0x20` then `DISARMED reason=operator`;
+ending the armed bridge sent the space 1 ms after the signal and the car went limp at once (operator
+observation; the bridge had stopped reading, so the car's reply is not logged). No `FRAME ERR`,
+`LINK LOST` or unplanned disarm in ~5 min armed. Supervised use only: the plan's deferred items
+(keystroke lease, epochs, stamp checks, arm-ack timeout) remain open. Next: plan Step 4, proximity
+stopping as a ROS node.
 
 **Workstation (2026-11-14):** development now also runs on the Ubuntu 24.04 side of the dual boot
 (`plans/2026-11-13-ubuntu-workstation-switchover.md`, in-progress). `tools/switch-check.sh` runs at
