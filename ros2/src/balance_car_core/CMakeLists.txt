@@ -7,6 +7,7 @@ add_library(balance_car_core
     src/health_telemetry.cpp
     src/protocol.cpp
     src/command_gate.cpp
+    src/proximity_policy.cpp
 )
 add_library(balance_car_core::balance_car_core ALIAS balance_car_core)
 
@@ -32,6 +33,7 @@ if(BALANCE_CAR_CORE_BUILD_TESTS)
         test/test_health_telemetry.cpp
         test/test_protocol.cpp
         test/test_command_gate.cpp
+        test/test_proximity_policy.cpp
     )
     target_link_libraries(balance_car_core_tests PRIVATE
         balance_car_core::balance_car_core
