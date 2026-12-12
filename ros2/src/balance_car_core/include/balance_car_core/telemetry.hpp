@@ -42,4 +42,7 @@ enum class ParseError : std::uint8_t
 // Parses one RANGE line without its terminator; unknown extra keys are ignored.
 [[nodiscard]] std::expected<RangeReading, ParseError> parse_range(std::string_view line);
 
+// The status for a numeric code, such as a message field; an unknown code is never valid.
+[[nodiscard]] RangeStatus range_status_from_code(std::uint8_t code);
+
 }  // namespace balance_car::core

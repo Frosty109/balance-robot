@@ -11,6 +11,7 @@ find_package(balance_car_interfaces REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 
 add_library(range_mapping STATIC src/range_mapping.cpp)
@@ -35,6 +36,7 @@ target_link_libraries(range_bridge
   range_mapping
   rclcpp::rclcpp
   ${geometry_msgs_TARGETS}
+  ${std_msgs_TARGETS}
   ${std_srvs_TARGETS})
 install(TARGETS range_bridge DESTINATION lib/${PROJECT_NAME})
 

@@ -133,3 +133,17 @@ TEST(ParseRangeTest, RejectsCarriageReturnLeftByCaller)
     // Stripping CRLF is the line buffer's job; the parser must not quietly accept it.
     EXPECT_EQ(error_of("RANGE v=1 seq=1 t=1 mm=1 st=valid age=0\r"), ParseError::bad_number);
 }
+
+TEST(RangeStatusFromCodeTest, KnownCodesMapToTheirStatus)
+{
+    EXPECT_EQ(range_status_from_code(0), RangeStatus::starting);
+    EXPECT_EQ(range_status_from_code(1), RangeStatus::valid);
+    EXPECT_EQ(range_status_from_code(3), RangeStatus::timeout);
+    EXPECT_EQ(range_status_from_code(5), RangeStatus::capture_error);
+}
+
+TEST(RangeStatusFromCodeTest, UnknownCodeIsNeverValid)
+{
+    EXPECT_EQ(range_status_from_code(6), RangeStatus::capture_error);
+    EXPECT_EQ(range_status_from_code(255), RangeStatus::capture_error);
+}

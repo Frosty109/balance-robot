@@ -9,6 +9,7 @@
 #include <builtin_interfaces/msg/time.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/bool.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
 #include <array>
@@ -35,6 +36,7 @@ namespace
 constexpr std::chrono::milliseconds poll_period {10};
 constexpr std::size_t max_line_length {256};
 constexpr std::chrono::milliseconds frame_period {50};
+constexpr std::chrono::milliseconds armed_period {100};
 
 using Trigger = std_srvs::srv::Trigger;
 
@@ -66,7 +68,7 @@ SerialLink open_link(const std::string& port, bool control)
 
 }  // namespace
 
-// Car telemetry in over serial, /car/range out; with control:=true, gated motion frames out too.
+// Serial telemetry in, /car/range and /car/armed out; with control:=true, gated frames out too.
 class RangeBridgeNode : public rclcpp::Node
 {
 public:
@@ -80,6 +82,8 @@ public:
             "/car/range", rclcpp::SensorDataQoS())},
         timer_ {create_wall_timer(poll_period, [this] { poll_serial(); })}
     {
+        armed_publisher_ = create_publisher<std_msgs::msg::Bool>("/car/armed", rclcpp::QoS {1});
+        armed_timer_ = create_wall_timer(armed_period, [this] { publish_armed(); });
         if (control_)
         {
             RCLCPP_INFO(get_logger(), "control mode on %s; publishing /car/range in frame %s",
@@ -127,6 +131,14 @@ private:
             [this](const Trigger::Request::SharedPtr, Trigger::Response::SharedPtr response)
             { send_request(" ", *response); });
         frame_timer_ = create_wall_timer(frame_period, [this] { send_frame(); });
+    }
+
+    // Repeated, not sent once, so a listener can tell a disarmed car from a bridge that has gone.
+    void publish_armed()
+    {
+        std_msgs::msg::Bool message;
+        message.data = gate_.armed();
+        armed_publisher_->publish(message);
     }
 
     void on_command(const geometry_msgs::msg::Twist& command)
@@ -245,6 +257,8 @@ private:
     rclcpp::Service<Trigger>::SharedPtr arm_service_;
     rclcpp::Service<Trigger>::SharedPtr disarm_service_;
     rclcpp::TimerBase::SharedPtr frame_timer_;
+    rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr armed_publisher_;
+    rclcpp::TimerBase::SharedPtr armed_timer_;
 };
 
 }  // namespace balance_car::bridge

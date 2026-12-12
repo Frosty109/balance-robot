@@ -4,6 +4,7 @@
 #include <charconv>
 #include <optional>
 #include <ranges>
+#include <utility>
 
 namespace balance_car::core
 {
@@ -118,6 +119,16 @@ std::expected<RangeReading, ParseError> parse_range(std::string_view line)
         .status = *status,
         .reported_age_ms = *age_ms,
     };
+}
+
+RangeStatus range_status_from_code(std::uint8_t code)
+{
+    const auto highest_code = std::to_underlying(RangeStatus::capture_error);
+    if (code > highest_code)
+    {
+        return RangeStatus::capture_error;
+    }
+    return static_cast<RangeStatus>(code);
 }
 
 }  // namespace balance_car::core
