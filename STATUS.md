@@ -12,7 +12,7 @@ retained for supervised development after the 2026-10-24 holds, small-push recov
 direction-reversal and turn captures. Residual creep, cycling, hesitation and weak turn-rate
 tracking remain. Stage 10 is still open. Battery cutoff remains off.
 
-**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Not built on the Q6A and not run on the car. Code is now jointly authored (`AGENTS.md`, `d422553`). Next: the Q6A build, then the disarmed dry run (`walkthroughs/2026-12-11-proximity-stop-node.md`).**
+**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Built on the Q6A from `596851a` on 2026-12-12 (86 tests, 0 failures; fake bridge 12/12) and the disarmed dry run passed there (`/proximity/start` answered `wrong_state`, `/car/cmd_vel` silent; `sessions/artefacts/2026-12-12/`). First armed run the same day, with the car balancing freely on the floor: start accepted at 699 mm, 143 commands of 0.05 m/s, `advance -> hold (obstacle)` and one zero command on the first reading under 400 mm, no `FRAME ERR` or `LINK LOST`, disarm by script (Q6A logs and the bridge paste in `sessions/artefacts/2026-12-12/`). The car closed from 699 to about 426 mm, then held between 391 and 424 mm for 3.3 s. The operator saw it drive towards the wall and stop. Six floor runs in all at 50 mm/s: three ended on the 5 s run limit before reaching 400 mm, and two held early on short readings (140 to 225 mm) with the wall about 430 to 455 mm away (`issues/2026-12-12.md`). A disarmed static test at that distance gave about 820 readings with none short, and two later runs that left the car armed near the wall for 20 and 30 s had none either, and the operator confirmed their hands were in front of the car in the two early-hold runs, so those readings were the operator, not a sensor fault. The last run stopped on a true crossing: hold and zero command on the first reading under 400 mm (398 mm), 26 mm of further travel, then cycling between 361 and 457 mm. One true-crossing stop only. Code is now jointly authored (`AGENTS.md`, `d422553`). **Plan Step 4 accepted by the operator on 2026-12-12 on this evidence, as a bounded supervised prototype, with the stop distance kept at 400 mm (closest approach 361 mm). Not run through the node on the car, by the operator's decision: an abort mid-advance, an injected stale or invalid reading, and continuation after a hold; these are covered by the host tests and the fake bridge only. Next, agreed 2026-12-12: odometry v1 (roadmap Phase 3) and the disarmed camera and lidar bench work, neither started (`plans/2026-11-01-feature-roadmap.md` §5). The odometry plan is written and ready to implement: `plans/2026-12-12-odometry-v1.md`.**
 **First auto-stop runs (2026-11-21), `--stop-mm 400`, 50 mm/s:** `AUTO STOP reason=obstacle` at
 393 and 395 mm, within 1 ms of the reading; coast ~32 mm by sonar, wheels at rest by ~0.9 s; no
 non-valid readings during either run. Then, unexpectedly, the car rolled back ~80–90 mm (by encoder)
@@ -32,9 +32,9 @@ stood in for byte identity). Car run against Step 2: two free-balance holds, dri
 200 mm/s² slew, 7 fault/recover cycles at 40°/10°, dtmax 12 ms, poll 4 ms, 101 ms telemetry
 (`sessions/artefacts/2026-11-21/2026-11-21-refactor-01.txt`). Not re-run on the car: turning, bad-CRC,
 frame pause, angle arm-rejection, STALE. Accepted image kept on the Q6A as `firmware-16747de9.bin`.
-The refactored `ros2/src` (`cc8b439`) is on the Q6A: colcon build of all three packages clean,
-`colcon test` 61 tests, 0 failures (2026-11-21). Pre-refactor sources kept as
-`~/balance-car/ros2-src-6e896a6.tgz`. The new `drive.py` with the auto-stop (`8c461191…`) is on the
+The Q6A holds `ros2/src` from `596851a` (2026-12-12): colcon build of all four packages clean,
+`colcon test` 86 tests, 0 failures. Earlier sources are kept there as
+`~/balance-car/ros2-src-before-<date>.tgz`, the newest dated 2026-12-12. The new `drive.py` with the auto-stop (`8c461191…`) is on the
 Q6A, self-test PASS there; old copy `drive-2026-11-19.py`.
 The operator agreed on 2026-11-01 to bring ROS forward and build proximity stopping as ROS
 nodes, replacing the earlier non-ROS-demo-first order. The updated
@@ -272,15 +272,18 @@ armed/disarmed layouts without granting arm permission. The full Windows host bu
 passed **148/148**, zero failures, in **1.93 s**; archived log:
 `sessions/artefacts/2026-11-07/host-ctest-health-telemetry-lasttest.log`.
 Proximity
-stopping is not implemented; the only ROS command path is the bridge's control mode (above). The ROS packages are MIT-licensed (2026-11-14); core install/export rules
+stopping is implemented as the `proximity_stop` node and was accepted by the operator on 2026-12-12 as a bounded supervised prototype (under "Now"). The ROS command paths are the bridge's control mode (above) and that node. The ROS packages are MIT-licensed (2026-11-14); core install/export rules
 are verified on the Q6A.
 
 **Forward roadmap:** `plans/2026-11-01-feature-roadmap.md` (in-progress) sequences what follows:
 camera, expression display, odometry and bounded moves, a read-only LLM, a model router across
 Q6A/LAN/cloud models, voice, LiDAR, LLM-proposed actions, and a TypeScript web app starting as a
-reporting dashboard. The stereo camera and a 2D lidar are fitted (above); no display is owned. Agent recommendation, not decided: sonar stays the stop layer and
-is not used for mapping; odometry v1 next; a sonar/LiDAR/stereo/fused comparison once the LiDAR
-arrives. Stage 10 and historical motion follow-ups remain open.
+reporting dashboard. The stereo camera and a 2D lidar are fitted (above); no display is owned. Order agreed with the operator on 2026-12-12 (roadmap §5): odometry v1 and bounded moves next,
+alongside disarmed bench work to put the camera and lidar in one transform tree. Sensor positions
+stay provisional until the new body is built, so the lidar screws, final transforms and the
+sonar/lidar/stereo comparison wait for it; then LLM and voice control, and 2D mapping, as two branches in
+either order. Agent recommendation, not decided: sonar stays the stop layer and is not used for
+mapping. Stage 10 and historical motion follow-ups remain open.
 
 **Project review 2026-11-01:** `reviews/2026-11-01-project-review-findings.md`. Findings bearing on
 status: source checkpointing has since been completed (`df5827b`, `2d5acd8`, `5621495`, `75ffffa`),

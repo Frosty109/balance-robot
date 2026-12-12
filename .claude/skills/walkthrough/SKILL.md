@@ -18,7 +18,12 @@ works and the syntax it uses.
 - It leaves the one or two functions that carry the logic for the user. Pick the ones where a
   wrong mental model would show; skip constructors, getters and anything following a pattern the
   user has already written.
-- Each is left as a stub that compiles and returns the safe value, under the one-line comment
+- It also leaves one small piece that is not a function body (operator, 2026-12-12): one test
+  case, a message or struct definition, or a build-file entry. Rotate the kind from change to
+  change, and keep it small. Mark it `// Yours to write: see the walkthrough.` and give its
+  rules in words like the functions'. The agent's own tests must still cover the user's
+  functions without it.
+- Each function is left as a stub that compiles and returns the safe value, under the one-line comment
   `// Yours to write: the rules are in the walkthrough.`, so the build works and the tests fail.
 - The walkthrough and the chat give each function's rules as numbered steps in words, name the
   helpers available, and never show its body outside a collapsed `<details>` solution block.
