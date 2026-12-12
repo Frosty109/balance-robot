@@ -3,7 +3,7 @@
 Where the project stands, with the evidence for each claim. Reconciled by the `status` skill;
 `AGENTS.md` holds the standing rules and does not repeat what is here.
 
-Last updated: 2026-12-11.
+Last updated: 2026-12-12.
 
 ## Now
 
@@ -12,7 +12,7 @@ retained for supervised development after the 2026-10-24 holds, small-push recov
 direction-reversal and turn captures. Residual creep, cycling, hesitation and weak turn-rate
 tracking remain. Stage 10 is still open. Battery cutoff remains off.
 
-**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Next: Step 4, proximity stopping as a ROS node.**
+**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is written but uncommitted: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Not built on the Q6A and not run on the car. Code is now jointly authored (`AGENTS.md`, `d422553`). Next: the part 2 commit, the Q6A build, then the disarmed dry run (`walkthroughs/2026-12-11-proximity-stop-node.md`).**
 **First auto-stop runs (2026-11-21), `--stop-mm 400`, 50 mm/s:** `AUTO STOP reason=obstacle` at
 393 and 395 mm, within 1 ms of the reading; coast ~32 mm by sonar, wheels at rest by ~0.9 s; no
 non-valid readings during either run. Then, unexpectedly, the car rolled back ~80–90 mm (by encoder)
@@ -226,12 +226,13 @@ zero in ~0.3 s; `/car/disarm` gave `LINK DISARM cause=key byte=0x20` then `DISAR
 ending the armed bridge sent the space 1 ms after the signal and the car went limp at once (operator
 observation; the bridge had stopped reading, so the car's reply is not logged). No `FRAME ERR`,
 `LINK LOST` or unplanned disarm in ~5 min armed. Supervised use only: the plan's deferred items
-(keystroke lease, epochs, stamp checks, arm-ack timeout) remain open. Next: plan Step 4, proximity
-stopping as a ROS node.
+(keystroke lease, epochs, stamp checks, arm-ack timeout) remain open. Plan Step 4 followed; its
+state is under "Now".
 
 **Workstation (2026-11-14):** development now also runs on the Ubuntu 24.04 side of the dual boot
 (`plans/2026-11-13-ubuntu-workstation-switchover.md`, in-progress). `tools/switch-check.sh` runs at
-session start. On 2026-11-14 the public history was rewritten to remove personal emails, so hashes
+session start. ROS 2 Jazzy is installed natively there (2026-12-12); the colcon workspace is
+`~/ros_ws`, outside the synced tree (`AGENTS.md`). On 2026-11-14 the public history was rewritten to remove personal emails, so hashes
 before `c53a6e0` changed; the old-to-new map is
 `sessions/artefacts/2026-11-14/history-rewrite-commit-map.txt`. The Isaac Sim sandbox
 (`plans/2026-11-10-isaac-sim-stock-model-sandbox.md`, ready-to-implement) is Part C of that plan.
@@ -503,7 +504,7 @@ at the earlier `3a8e648` configuration, not the larger current limit. Battery cu
 ±100 mm/s, ±30 deg/s, 200 mm/s², 60 deg/s², 250 ms. Latest full Windows host build/CTest
 **148/148 passed (2026-11-07)**; latest saved Docker suite remains 96/96 (2026-10-30).
 Ubuntu host build/CTest (`build-host-linux/`) **148/148** before and after the 2026-11-21 refactor;
-**155/155** at `3c9884c` (2026-12-02).
+**155/155** at `3c9884c` (2026-12-02); **166/166** at `1f72795` (2026-12-11).
 Running image: `3ec0d3b` plus `mid_angle` 4.0 in an uncommitted `main.cpp`, built on Ubuntu in
 `build-fw-linux/` (GCC 15.2.1, -O0), `firmware.bin` 52,680 bytes, SHA-256 `6aa3ab09bc24ed94…`, flashed
 2026-11-21 through the Q6A. It is the only source state never committed: `9d50c94` has 3.5. The Q6A

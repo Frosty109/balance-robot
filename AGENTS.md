@@ -109,6 +109,15 @@ $env:SSL_CERT_FILE = 'C:\mingw64\bin\curl-ca-bundle.crt'
 cmake -B build -DCMAKE_TLS_CAINFO=C:/mingw64/bin/curl-ca-bundle.crt
 ```
 
+The Ubuntu side has ROS 2 Jazzy installed natively (`ros-jazzy-ros-base`, 2026-12-12). The colcon
+workspace is `~/ros_ws`, outside the synced tree, with `src` symlinked to `ros2/src`; never run
+`colcon build` inside the repo. Run `source ~/ros_ws/env.sh` first: it takes conda's `python3` off
+`PATH`, which otherwise breaks the interfaces build, and sources ROS and the workspace.
+
+`sh tools/ros-check.sh` is the clean-build check: it builds and tests `ros2/src` in a
+`ros:jazzy-ros-base` Docker container and runs the proximity node against a fake bridge. It opens
+no serial port. Neither it nor the native build replaces a build on the Q6A.
+
 The firmware build returns early under `CMAKE_CROSSCOMPILING` and never reaches `FetchContent`, so
 a green firmware build says nothing about the host build's TLS setup.
 
@@ -139,7 +148,7 @@ Either way, only flash with the car disarmed or off.
 | `walkthroughs/` | per-change explanations for larger changes, newest 10 only (all kept in the vault) | no |
 | `reviews/` | review findings and adjudications | yes |
 | `radxa/` | Q6A setup notes and the drive/flash workflow for the car | no |
-| `tools/` | host tools: `drive.py`, `flash.sh`, `switch-check.sh`, `sync-vault.sh`; retired Windows tools in `tools/retired/` | no |
+| `tools/` | host tools: `drive.py`, `flash.sh`, `switch-check.sh`, `sync-vault.sh`, `ros-check.sh`, `proximity_smoke.py`; retired Windows tools in `tools/retired/` | no |
 | `Yahboom-Self-Balancing-Car/` | reference source; verify values here, not from memory | no |
 | `brass-redesign/` | brass-cage CAD: SolidCraft designs, concept pack, Yahboom STEP copy; start at its `README.md` | no |
 
