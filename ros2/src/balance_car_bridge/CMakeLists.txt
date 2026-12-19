@@ -24,6 +24,15 @@ target_link_libraries(range_mapping PUBLIC
   ${balance_car_interfaces_TARGETS}
   ${builtin_interfaces_TARGETS})
 
+add_library(telemetry_mapping STATIC src/telemetry_mapping.cpp)
+target_include_directories(telemetry_mapping PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_compile_options(telemetry_mapping PRIVATE -Wall -Wextra)
+target_link_libraries(telemetry_mapping PUBLIC
+  balance_car_core::balance_car_core
+  ${balance_car_interfaces_TARGETS}
+  ${builtin_interfaces_TARGETS})
+
 add_library(serial_link STATIC src/serial_link.cpp)
 target_include_directories(serial_link PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
@@ -34,6 +43,7 @@ target_compile_options(range_bridge PRIVATE -Wall -Wextra)
 target_link_libraries(range_bridge
   serial_link
   range_mapping
+  telemetry_mapping
   rclcpp::rclcpp
   ${geometry_msgs_TARGETS}
   ${std_msgs_TARGETS}
@@ -44,6 +54,9 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_range_mapping test/test_range_mapping.cpp)
   target_link_libraries(test_range_mapping range_mapping)
+
+  ament_add_gtest(test_telemetry_mapping test/test_telemetry_mapping.cpp)
+  target_link_libraries(test_telemetry_mapping telemetry_mapping)
 
   ament_add_gtest(test_serial_link test/test_serial_link.cpp)
   target_link_libraries(test_serial_link serial_link)

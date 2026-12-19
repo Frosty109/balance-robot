@@ -1,10 +1,12 @@
 #include "balance_car_bridge/range_mapping.hpp"
 #include "balance_car_bridge/serial_link.hpp"
+#include "balance_car_bridge/telemetry_mapping.hpp"
 
 #include <balance_car_core/command_gate.hpp>
 #include <balance_car_core/health_telemetry.hpp>
 #include <balance_car_core/line_buffer.hpp>
 #include <balance_car_core/protocol.hpp>
+#include <balance_car_interfaces/msg/armed_telemetry.hpp>
 #include <balance_car_interfaces/msg/range_reading.hpp>
 #include <builtin_interfaces/msg/time.hpp>
 #include <geometry_msgs/msg/twist.hpp>
@@ -68,7 +70,7 @@ SerialLink open_link(const std::string& port, bool control)
 
 }  // namespace
 
-// Serial telemetry in, /car/range and /car/armed out; with control:=true, gated frames out too.
+// Serial telemetry in; /car/range, /car/armed and /car/armed_telemetry out; control:=true adds gated frames.
 class RangeBridgeNode : public rclcpp::Node
 {
 public:
@@ -84,6 +86,8 @@ public:
     {
         armed_publisher_ = create_publisher<std_msgs::msg::Bool>("/car/armed", rclcpp::QoS {1});
         armed_timer_ = create_wall_timer(armed_period, [this] { publish_armed(); });
+        telemetry_publisher_ = create_publisher<balance_car_interfaces::msg::ArmedTelemetry>(
+            "/car/armed_telemetry", rclcpp::SensorDataQoS());
         if (control_)
         {
             RCLCPP_INFO(get_logger(), "control mode on %s; publishing /car/range in frame %s",
@@ -232,10 +236,15 @@ private:
         {
             RCLCPP_WARN(get_logger(), "bad RANGE line: %.*s", line_length, line.data());
         }
-        else if (core::parse_health(line))
+        else if (const auto health = core::parse_health(line))
         {
             // Health rows arrive at 10 Hz, so they stay out of the default log level.
             RCLCPP_DEBUG(get_logger(), "%.*s", line_length, line.data());
+            const auto telemetry = armed_telemetry_message(*health, stamp);
+            if (telemetry)
+            {
+                telemetry_publisher_->publish(*telemetry);
+            }
         }
         else
         {
@@ -259,6 +268,7 @@ private:
     rclcpp::TimerBase::SharedPtr frame_timer_;
     rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr armed_publisher_;
     rclcpp::TimerBase::SharedPtr armed_timer_;
+    rclcpp::Publisher<balance_car_interfaces::msg::ArmedTelemetry>::SharedPtr telemetry_publisher_;
 };
 
 }  // namespace balance_car::bridge
