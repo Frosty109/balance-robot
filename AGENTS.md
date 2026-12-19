@@ -176,7 +176,7 @@ Either way, only flash with the car disarmed or off.
 | `reviews/` | review findings and adjudications | yes |
 | `references/` | hand measurements of the car with method and uncertainty, and their photos | no |
 | `radxa/` | Q6A setup notes and the drive/flash workflow for the car | no |
-| `tools/` | host tools: `drive.py`, `flash.sh`, `switch-check.sh`, `sync-vault.sh`, `ros-check.sh`, `proximity_smoke.py`, `q6a-deploy.sh`; retired Windows tools in `tools/retired/` | no |
+| `tools/` | host tools: `drive.py`, `flash.sh`, `switch-check.sh`, `sync-vault.sh`, `ros-check.sh`, `proximity_smoke.py`, `odometry_smoke.py`, `q6a-deploy.sh`; retired Windows tools in `tools/retired/` | no |
 | `.claude/`, `.devcontainer/` | agent permission rules, the arm-guard hook, and the agent container (image, firewall, managed settings); not synced by MEGA, so commit and push changes | yes |
 | `Yahboom-Self-Balancing-Car/` | reference source; verify values here, not from memory | no |
 | `brass-redesign/` | brass-cage CAD: SolidCraft designs, concept pack, Yahboom STEP copy; start at its `README.md` | no |
