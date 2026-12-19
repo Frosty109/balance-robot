@@ -174,6 +174,7 @@ Either way, only flash with the car disarmed or off.
 | `devlog/` | public-facing notes and drafts; read `devlog/README.md` first | no |
 | `walkthroughs/` | per-change explanations for larger changes, newest 10 only (all kept in the vault) | no |
 | `reviews/` | review findings and adjudications | yes |
+| `references/` | hand measurements of the car with method and uncertainty, and their photos | no |
 | `radxa/` | Q6A setup notes and the drive/flash workflow for the car | no |
 | `tools/` | host tools: `drive.py`, `flash.sh`, `switch-check.sh`, `sync-vault.sh`, `ros-check.sh`, `proximity_smoke.py`, `q6a-deploy.sh`; retired Windows tools in `tools/retired/` | no |
 | `.claude/`, `.devcontainer/` | agent permission rules, the arm-guard hook, and the agent container (image, firewall, managed settings); not synced by MEGA, so commit and push changes | yes |

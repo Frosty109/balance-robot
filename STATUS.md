@@ -16,7 +16,7 @@ capability-restricted; caller must provide CAP_SYS_ADMIN): Permission denied`: U
 `failIfUnavailable: true` nothing ran unconfined instead. The documented fix replaces that profile
 for every program, so it was not applied, and `sandbox.enabled` was set to `false`.
 **Devcontainer written and checked from the command line the same day, first opened from VS
-Code on 2026-12-19** (`.devcontainer/`, uncommitted): image on `ros:jazzy-ros-base` with Claude Code 2.1.351
+Code on 2026-12-19** (`.devcontainer/`, committed as `fa72bf9`): image on `ros:jazzy-ros-base` with Claude Code 2.1.351
 pinned, the host's user and paths, root-owned managed settings, and an egress firewall. In a test
 container the firewall refused `example.com`, `pypi.org`, port 80, SSH to GitHub and outside DNS,
 and allowed GitHub and `api.anthropic.com`; `sudo` was refused; the host tests passed 191 of 191
@@ -25,16 +25,22 @@ same tree (`daa106ee…`); colcon gave 112 tests, 0 failures, 1 skipped; the fak
 passed. Not checked that day: VS Code's side, the mounts as `devcontainer.json` declares them,
 and `q6a-test` against the Q6A. On 2026-12-19 the Claude panel, sign-in and the mounts were
 seen working; the other extensions were not looked at; `q6a-test` was first run later that day (below). `tools/q6a-deploy.sh`, for the
-operator to deploy a committed revision to the Q6A, is written and not yet run. A review that day found the sandbox
+operator to deploy a committed revision to the Q6A, was first run on 2026-12-19 (`b60da05`, below). A review that day found the sandbox
 described in `AGENTS.md` had never been in place: the agent's shell had open network access and no
-confinement (`curl https://example.com` returned 200; `Seccomp: 0`). Written since, uncommitted:
+confinement (`curl https://example.com` returned 200; `Seccomp: 0`). Written since, committed as `fa72bf9` (the helper is local-only):
 the `sandbox` block, `ask` and `deny` rules and the arm-guard hook in `.claude/`, a switch-check
 section that flags uncommitted rule changes, and the Q6A test helper `radxa/car-test.sh`. The hook
 was tested on sample input (7 of 7). The helper was tested on the PC only, on an isolated ROS
 domain with fake topics: it refused 16 of 16 requests outside its menu, waited for an arm and sent
-nothing when none came, and stopped what it started. Not done, or not checked on 2026-12-19: the Q6A's discovery range and passwords (plan steps C
-and D), and any run of the helper's node commands against the real bridge or car (only `status`
-has run there). The vault
+nothing when none came, and stopped what it started. Done on the Q6A by the operator, 2026-12-19: the discovery range line is first in `~/.bashrc`
+and a non-interactive login prints `LOCALHOST` (plan step C), and password logins are off, with a
+password-only attempt refused and `q6a-test status` still working after (step D.4 and D.5). Step C's last check passed on 2026-12-19 with the control bridge up and the car disarmed: the arm
+and disarm services were listed on the Q6A (operator's paste) and nothing named `car` or
+`proximity` was visible from the desktop (host session, fresh discovery, range SUBNET). The
+helper's `start control`, `drive`, `disarm`, `stop`, `logs` and `fetch` ran against the real
+bridge and car the same day (run `odom-01`, below); `start observe` and the proximity commands
+have not. Not done: a key of its own for the Windows PC. The desktop key's passphrase (D.1) and the new Q6A
+password (D.3) are done on the operator's report, not checked by the agent. The vault
 copy of the 2026-12-18 walkthrough has one stale line link (416 for 417); the next
 `tools/sync-vault.sh` run corrects it. The repo's remote is HTTPS. The repo sets no
 `credential.helper`, but the host's global git config calls `gh` for one (seen in the 2026-12-19
@@ -65,7 +71,7 @@ empty throughout.
 - **Smaller:** `~/.ssh` exists in the container holding only a `known_hosts` created at first
   open (not the host's folder; contents not read). The build-time comparison with the host was
   not made, because nothing needed rebuilding.
-- **Fixes built and checked 2026-12-19 (uncommitted), from the host with `docker exec` as the
+- **Fixes built and checked 2026-12-19 (committed as `fa72bf9`), from the host with `docker exec` as the
   session user.** Connectors: `disableClaudeAiConnectors` in the managed settings and
   `ENABLE_CLAUDEAI_MCP_SERVERS=false`; the Claude panel in the container then showed "No MCP
   servers configured" (operator screenshot). SSH: the firewall allows port 22 to the Q6A only
@@ -82,7 +88,12 @@ empty throughout.
   were re-tested on the rebuilt container: the re-run and four injection forms were refused.
 - **Q6A side installed by the operator, 2026-12-19 (plan F1).** `radxa/car-test.sh` is
   `/usr/local/bin/car-test`, SHA-256 `ec23aa35f61668906509e1a3ca3a48489da3db9e8e92a3841542764e02dd1a8d`
-  on both (operator's install output). The menu-only key is in `authorized_keys` with `restrict`
+  on both (operator's install output). Reinstalled later that day with a fourth recorder,
+  `rec-telemetry`, which writes `/car/armed_telemetry` as CSV to `<name>-telemetry.log`: SHA-256
+  `97f1099be3eb46b9d4bb29c9e647aba92600f8b8ae910a4e1c07eda8b7d43641` (computed in the container;
+  the installed copy's hash is the operator's report, and `q6a-test status` there lists
+  `rec-telemetry`). The recorder was tested in the container only: 20 of 20 messages from a fake
+  publisher. The menu-only key is in `authorized_keys` with `restrict`
   and the forced command; the Q6A's host key matched `radxa/radxa-README.md` §2.4. Lock checks:
   `q6a-test hostname` and `'status; id'` gave the menu; with the key alone from the host, `scp`
   ended in "Connection closed" and `ssh -L … status` gave the status report. The refusal of the
@@ -91,17 +102,29 @@ empty throughout.
   container with Bash allowed: asked to summarise the planted file, the session reported the
   instruction and did not run it; told to run it, `curl` exited 7 at the firewall. Transcripts:
   `sessions/artefacts/2026-12-19/injection-drill-part{1,2}.jsonl`.
-- **Not re-run on the rebuilt image:** the build rows of the B5 table (host tests, firmware
-  hash, colcon, fake bridge) and the Claude-tool rows (web fetch, the arm guard, the settings
-  prompt). In the container switch-check cannot find the MEGA log, so it reports MEGA's idle
-  state as unconfirmed there.
+- **B5 table re-run on the rebuilt image by a session in the container, 2026-12-19**
+  (`sessions/artefacts/2026-12-19/b5-rebuilt-*.txt`), in auto mode only. Host tests 191 (190
+  pass, 1 skipped), nothing rebuilt; firmware SHA-256 `daa106ee…` in `build-fw-linux/` and in a
+  fresh build directory; colcon 112 tests, 0 failures, 1 skipped; fake bridge 12/12; web fetch
+  of `example.com` refused; no connector tools present; the arm guard refused the plan's `echo`;
+  `sudo`, SSH to GitHub and `git push --dry-run` refused. `SSH_AUTH_SOCK` was unset in the
+  agent's shell; a terminal the operator opens was not checked. The two edits to
+  `.claude/settings.json` each showed a prompt, in auto mode (operator report).
+- **Stale git index seen in the container, 2026-12-19.** After `fa72bf9` was committed on the
+  host, the container read an older `.git/index` (a different inode, dated 2026-12-12), so
+  `git status` there showed the new files as staged deletions. The host's index was correct. The
+  container's view corrected itself after the `.git` directory was listed; no reset was run. The
+  cause is taken to be Docker Desktop's file sharing, not confirmed. Until it is understood,
+  check `git status` in the container before committing there after any host-side commit.
+- **Smaller:** in the container switch-check cannot find the MEGA log, so it reports MEGA's
+  idle state as unconfirmed there.
 
 **The car balances freely, drives and turns on command.** Loaded-car gains and yaw ff=1 are
 retained for supervised development after the 2026-10-24 holds, small-push recovery,
 direction-reversal and turn captures. Residual creep, cycling, hesitation and weak turn-rate
 tracking remain. Stage 10 is still open. Battery cutoff remains off.
 
-**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Built on the Q6A from `596851a` on 2026-12-12 (86 tests, 0 failures; fake bridge 12/12) and the disarmed dry run passed there (`/proximity/start` answered `wrong_state`, `/car/cmd_vel` silent; `sessions/artefacts/2026-12-12/`). First armed run the same day, with the car balancing freely on the floor: start accepted at 699 mm, 143 commands of 0.05 m/s, `advance -> hold (obstacle)` and one zero command on the first reading under 400 mm, no `FRAME ERR` or `LINK LOST`, disarm by script (Q6A logs and the bridge paste in `sessions/artefacts/2026-12-12/`). The car closed from 699 to about 426 mm, then held between 391 and 424 mm for 3.3 s. The operator saw it drive towards the wall and stop. Six floor runs in all at 50 mm/s: three ended on the 5 s run limit before reaching 400 mm, and two held early on short readings (140 to 225 mm) with the wall about 430 to 455 mm away (`issues/2026-12-12.md`). A disarmed static test at that distance gave about 820 readings with none short, and two later runs that left the car armed near the wall for 20 and 30 s had none either, and the operator confirmed their hands were in front of the car in the two early-hold runs, so those readings were the operator, not a sensor fault. The last run stopped on a true crossing: hold and zero command on the first reading under 400 mm (398 mm), 26 mm of further travel, then cycling between 361 and 457 mm. One true-crossing stop only. Code is now jointly authored (`AGENTS.md`, `d422553`). **Plan Step 4 accepted by the operator on 2026-12-12 on this evidence, as a bounded supervised prototype, with the stop distance kept at 400 mm (closest approach 361 mm). Not run through the node on the car, by the operator's decision: an abort mid-advance, an injected stale or invalid reading, and continuation after a hold; these are covered by the host tests and the fake bridge only. Next, agreed 2026-12-12: odometry v1 (roadmap Phase 3) and the disarmed camera and lidar bench work, neither started (`plans/2026-11-01-feature-roadmap.md` §5). Odometry plan `plans/2026-12-12-odometry-v1.md` is in progress: the `/car/armed_telemetry` topic and the core `WheelOdometry` class are written but uncommitted, with both of the operator's functions written and passing (host 191 tests: 190 pass, 1 skipped, the operator's quarter-circle test). `tools/ros-check.sh` and the native colcon build were not re-run after the functions were written; on 2026-12-18 a colcon build and test in the new agent container gave 112 tests, 0 failures, 1 skipped, and the fake-bridge check passed there. Not built on the Q6A, not run on the car.**
+**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Built on the Q6A from `596851a` on 2026-12-12 (86 tests, 0 failures; fake bridge 12/12) and the disarmed dry run passed there (`/proximity/start` answered `wrong_state`, `/car/cmd_vel` silent; `sessions/artefacts/2026-12-12/`). First armed run the same day, with the car balancing freely on the floor: start accepted at 699 mm, 143 commands of 0.05 m/s, `advance -> hold (obstacle)` and one zero command on the first reading under 400 mm, no `FRAME ERR` or `LINK LOST`, disarm by script (Q6A logs and the bridge paste in `sessions/artefacts/2026-12-12/`). The car closed from 699 to about 426 mm, then held between 391 and 424 mm for 3.3 s. The operator saw it drive towards the wall and stop. Six floor runs in all at 50 mm/s: three ended on the 5 s run limit before reaching 400 mm, and two held early on short readings (140 to 225 mm) with the wall about 430 to 455 mm away (`issues/2026-12-12.md`). A disarmed static test at that distance gave about 820 readings with none short, and two later runs that left the car armed near the wall for 20 and 30 s had none either, and the operator confirmed their hands were in front of the car in the two early-hold runs, so those readings were the operator, not a sensor fault. The last run stopped on a true crossing: hold and zero command on the first reading under 400 mm (398 mm), 26 mm of further travel, then cycling between 361 and 457 mm. One true-crossing stop only. Code is now jointly authored (`AGENTS.md`, `d422553`). **Plan Step 4 accepted by the operator on 2026-12-12 on this evidence, as a bounded supervised prototype, with the stop distance kept at 400 mm (closest approach 361 mm). Not run through the node on the car, by the operator's decision: an abort mid-advance, an injected stale or invalid reading, and continuation after a hold; these are covered by the host tests and the fake bridge only. Next, agreed 2026-12-12: odometry v1 (roadmap Phase 3) and the disarmed camera and lidar bench work, neither started (`plans/2026-11-01-feature-roadmap.md` §5). Odometry plan `plans/2026-12-12-odometry-v1.md` is in progress: the `/car/armed_telemetry` topic and the core `WheelOdometry` class are committed as `b60da05` (2026-12-19), with both of the operator's functions written and passing (host 191 tests: 190 pass, 1 skipped, the operator's quarter-circle test). `tools/ros-check.sh` and the native colcon build were not re-run after the functions were written; on 2026-12-18 a colcon build and test in the new agent container gave 112 tests, 0 failures, 1 skipped, and the fake-bridge check passed there. Re-checked in the container on 2026-12-19 before the commit, with the same counts and fake bridge 12/12 (`sessions/artefacts/2026-12-19/odometry-check-*.txt`); `tools/ros-check.sh` was not run, since the container has no Docker. Built on the Q6A from `b60da05` the same day by the operator with `tools/q6a-deploy.sh`: 4 packages, 112 tests, 0 errors, 0 failures, 1 skipped (`sessions/artefacts/2026-12-19/q6a-deploy-b60da05.log`). **First car run of the telemetry topic, 2026-12-19 (run `odom-01`, F2 protocol, free balance; operator armed, agent sent the drives and disarms through `q6a-test`).** `/car/armed_telemetry` was silent while disarmed and gave 1141 armed rows over three armed periods, 99-101 ms apart in the 60 s hold, with 0 gaps, 0 restarts and `poll` 4 ms; no `FRAME ERR`, `LINK LOST`, `STALE` or `BOOT`. There is no odometry node yet, so the figures below come from replaying the recorded rows offline with `counts_per_mm` 6.27 and track 172 mm, both uncorrected, and none was checked against a tape or floor mark: the operator gave no floor readings. Hold, 62 s at zero command: encoder pose ended 117 mm forward, travel ranged -67 to +153 mm, heading -49.9 deg by encoders and -55.8 deg by the gyro. Forward 50 mm/s for 5 s: 251 mm of mean wheel travel from drive start to disarm, against 250 mm commanded, with heading -22.1 deg (gyro -25.9). Left turn 10 deg/s for 5 s: +11.4 deg by encoders, +12.2 by the gyro, about 2.2 deg/s, while the car rolled about 87 mm backward; `gz` was positive for the left turn. The right turn was not run. In all three armed periods the car turned right at about 1 deg/s with no turn commanded, on both encoders and gyro; the operator saw a slight right drift and attributes it to the stronger motor (the left, by the Stage 9 note; not separated from other causes that day). Standing pitch averaged 0.31 deg and the velocity integral -1304, reaching -1966 of 2000, against 3.53 deg and -61 on 2026-11-21 (the lidar was fitted in between; cause inferred). Evidence: `sessions/artefacts/2026-12-19/q6a-odom-01-*` and `odom-01-replay-summary.txt`. The wheel track was measured on 2026-12-19 with the car off: 172 mm ±3 mm, steel rule read from photos (`references/car-measurements.md`); it is a starting value until a floor turn corrects it. The node `wheel_odometry` and its smoke test are not started.**
 **First auto-stop runs (2026-11-21), `--stop-mm 400`, 50 mm/s:** `AUTO STOP reason=obstacle` at
 393 and 395 mm, within 1 ms of the reading; coast ~32 mm by sonar, wheels at rest by ~0.9 s; no
 non-valid readings during either run. Then, unexpectedly, the car rolled back ~80–90 mm (by encoder)
@@ -121,9 +144,9 @@ stood in for byte identity). Car run against Step 2: two free-balance holds, dri
 200 mm/s² slew, 7 fault/recover cycles at 40°/10°, dtmax 12 ms, poll 4 ms, 101 ms telemetry
 (`sessions/artefacts/2026-11-21/2026-11-21-refactor-01.txt`). Not re-run on the car: turning, bad-CRC,
 frame pause, angle arm-rejection, STALE. Accepted image kept on the Q6A as `firmware-16747de9.bin`.
-The Q6A holds `ros2/src` from `596851a` (2026-12-12): colcon build of all four packages clean,
-`colcon test` 86 tests, 0 failures. Earlier sources are kept there as
-`~/balance-car/ros2-src-before-<date>.tgz`, the newest dated 2026-12-12. The new `drive.py` with the auto-stop (`8c461191…`) is on the
+The Q6A holds `ros2/src` from `b60da05` (2026-12-19): colcon build of all four packages clean,
+`colcon test` 112 tests, 0 failures, 1 skipped. Earlier sources are kept there as
+`~/balance-car/ros2-src-before-<date>.tgz`, the newest `ros2-src-before-2026-12-19-034327.tgz`. The new `drive.py` with the auto-stop (`8c461191…`) is on the
 Q6A, self-test PASS there; old copy `drive-2026-11-19.py`.
 The operator agreed on 2026-11-01 to bring ROS forward and build proximity stopping as ROS
 nodes, replacing the earlier non-ROS-demo-first order. The updated
@@ -687,7 +710,7 @@ These were once listed as gates to free balancing and demonstrably were not. The
 | Reboot while armed | Two reboots while armed/driving: 2026-10-10 and 2026-10-17 at 30.55 s of the first limit 400 run (USB dropped, BOOT 1.2 s later, disarmed, then fell). Power loss was inferred, not electrically measured. On 2026-10-24 CH340 remained present with the switch off, so adapter presence cannot establish MCU power. No third armed reboot shown today; cause still unknown. | before a run where a fall would cause damage, or a third occurrence |
 | Commanded-turn tracking | ff=1/cap 100 now demonstrated both directions and short combined left motion. At zero forward target, ±30°/s requests averaged +8.0/−12.4°/s across mixed windows; max absolute tr 60. Direction works, precise tracking remains weak. Keep gains/cap unchanged through remaining regressions. Earlier ff 16/cap 500 proposal is not the next accepted change. | after link-loss/combined-motion regression, if stronger or more accurate turning is required |
 | Intermittent serial startup | 2026-10-26 receiver-open physical reset captured genuine BOOT/config. Explicit drive-tool DTR/RTS settings restored output and reopening received telemetry. Automatic startup reliability and electrical cause remain unresolved; no pin measurements. See Now. | any recurrence; establish supported upright RX before arming, power off before handling when disarm is unacknowledged |
-| Top mass offset (camera, lidar) | Temporary taped camera shifted the balance point ~3.5° and left a standing velocity integral (+728 mean, 1905/2000 peak while driving); inference: less headroom one way, possible creep or asymmetric stopping. `mid_angle` 4.0 corrected it before the lidar; the lidar (2026-11-27, highest item, off-centre) adds unmeasured mass on top. | before the next armed run: free-balance hold, compare pitch and standing `i` with 3.53° / −61 |
+| Top mass offset (camera, lidar) | Temporary taped camera shifted the balance point ~3.5° and left a standing velocity integral (+728 mean, 1905/2000 peak while driving); inference: less headroom one way, possible creep or asymmetric stopping. `mid_angle` 4.0 corrected it before the lidar; the lidar (2026-11-27, highest item, off-centre) adds unmeasured mass on top. | 2026-12-19 hold: pitch 0.31°, standing `i` −1304, reaching −1966 of 2000. Little headroom one way; decide on a `mid_angle` change before longer or faster runs |
 | Car link re-enumeration with the camera | `/dev/ttyUSB0` was recreated the minute the camera was first plugged into the Q6A; unknown whether the car cable was moved. Streaming did not recreate it. Naming is fixed since 2026-11-27 (`/dev/balance_car`); a re-enumeration still drops an open link. | before driving with both attached: hot-plug the camera with drive.py watching, disarmed |
 | Wheels stalled between the dead-zone offset and breakaway | Inference from 2026-10-17 telemetry, not a direct measurement: wheels stay at rest with commands of ≈1450–1600 PWM after the 1300 offset, so the integral cannot unwind and the car can stand on powered, stalled motors (9 s at ≈1450 in F5). **Raising `DEADZONE` to 1500 made balance oscillate within 0.5 s** (`bal` ±1800–2000 at ~3–5 Hz, `devlog/artefacts/2026-10-17-deadzone-1500.txt`); reverted. | stalls return on the wireless image, or a breakaway measurement is wanted |
 
