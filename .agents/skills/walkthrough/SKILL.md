@@ -85,8 +85,11 @@ apply to chat snippets and to walkthroughs.
    and quote labels that contain punctuation.
 5. **Each file**, under a heading with the file's path and a `**File:**` link to it, in architecture order (`src/pid` and `src/app`, `hal/interface`, `hal/stm32` or
    `hal/sim`, `bsp`, `ros2/` packages, `tests/`, then records), as:
-   - **Summary:** in plain words, what the file does, what the change does, and how it fits with
-     the files around it: what calls it, what it calls, and which side of the HAL it sits on.
+   - **Summary:** two or three paragraphs of about five lines each, in plain words. First, the
+     file's purpose: what it is for and why it exists as its own file. Second, its main functions:
+     for each, when it runs, what it takes and produces, and the decision it makes. Third, how it
+     fits with the files around it: what calls it, what it calls, and which side of the HAL it
+     sits on. A file with a one-line or cosmetic change keeps a single short paragraph.
    - **Code:** the main section of the change as it should end up, usually 5 to 20 lines, placed
      as above. Trim with `// ...` rather than paraphrase. Skip it for one-line or cosmetic changes.
    - **Syntax:** the main constructs in that code (C++ language and standard library, CMake,
