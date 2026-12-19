@@ -3,16 +3,105 @@
 Where the project stands, with the evidence for each claim. Reconciled by the `status` skill;
 `AGENTS.md` holds the standing rules and does not repeat what is here.
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-19.
 
 ## Now
+
+**Agent confinement: the devcontainer is in use from 2026-12-19; the two gaps found that day are
+closed on a rebuilt image, and `q6a-test` reaches the Q6A's test menu (below). The built-in sandbox is off (operator decision 2026-12-18).** On the host the agent's
+shell is unconfined; the `ask` and `deny` rules and the arm-guard hook apply in both. The sandbox was configured that day and took effect at once, but every
+shell command then failed with `apply-seccomp: write /proc/self/setgroups (nested userns is
+capability-restricted; caller must provide CAP_SYS_ADMIN): Permission denied`: Ubuntu's stock
+`bwrap-userns-restrict` AppArmor profile denies capabilities to whatever `bwrap` runs. With
+`failIfUnavailable: true` nothing ran unconfined instead. The documented fix replaces that profile
+for every program, so it was not applied, and `sandbox.enabled` was set to `false`.
+**Devcontainer written and checked from the command line the same day, first opened from VS
+Code on 2026-12-19** (`.devcontainer/`, uncommitted): image on `ros:jazzy-ros-base` with Claude Code 2.1.351
+pinned, the host's user and paths, root-owned managed settings, and an egress firewall. In a test
+container the firewall refused `example.com`, `pypi.org`, port 80, SSH to GitHub and outside DNS,
+and allowed GitHub and `api.anthropic.com`; `sudo` was refused; the host tests passed 191 of 191
+in the existing `build-host-linux/`; a fresh firmware build matched the host's SHA-256 for the
+same tree (`daa106ee…`); colcon gave 112 tests, 0 failures, 1 skipped; the fake-bridge check
+passed. Not checked that day: VS Code's side, the mounts as `devcontainer.json` declares them,
+and `q6a-test` against the Q6A. On 2026-12-19 the Claude panel, sign-in and the mounts were
+seen working; the other extensions were not looked at; `q6a-test` was first run later that day (below). `tools/q6a-deploy.sh`, for the
+operator to deploy a committed revision to the Q6A, is written and not yet run. A review that day found the sandbox
+described in `AGENTS.md` had never been in place: the agent's shell had open network access and no
+confinement (`curl https://example.com` returned 200; `Seccomp: 0`). Written since, uncommitted:
+the `sandbox` block, `ask` and `deny` rules and the arm-guard hook in `.claude/`, a switch-check
+section that flags uncommitted rule changes, and the Q6A test helper `radxa/car-test.sh`. The hook
+was tested on sample input (7 of 7). The helper was tested on the PC only, on an isolated ROS
+domain with fake topics: it refused 16 of 16 requests outside its menu, waited for an arm and sent
+nothing when none came, and stopped what it started. Not done, or not checked on 2026-12-19: the Q6A's discovery range and passwords (plan steps C
+and D), and any run of the helper's node commands against the real bridge or car (only `status`
+has run there). The vault
+copy of the 2026-12-18 walkthrough has one stale line link (416 for 417); the next
+`tools/sync-vault.sh` run corrects it. The repo's remote is HTTPS. The repo sets no
+`credential.helper`, but the host's global git config calls `gh` for one (seen in the 2026-12-19
+dry-run push), and VS Code adds its own in the container. Plan: `plans/2026-12-15-agent-sandbox-and-q6a-access.md` (in-progress).
+
+**Container opened from VS Code and the plan's B5 table run inside it, 2026-12-19: two results
+differed from the plan; both were fixed and re-checked on a rebuilt image the same day.** Output: `sessions/artefacts/2026-12-19/b5-*.txt`. The Q6A was off and `q6a.env`
+empty throughout.
+- **Passed:** user `ben` in `/home/ben/balance-car-cpp`; host tests 191 (190 pass, 1 skipped) with
+  nothing rebuilt; firmware SHA-256 `daa106ee…` in `build-fw-linux/` and in a fresh build
+  directory (GCC 15.2.1); colcon 4 packages, 112 tests, 0 failures, 1 skipped; fake bridge 12/12;
+  `example.com`, `pypi.org`, port 80, outside DNS and SSH to GitHub refused; `github.com` and
+  `api.anthropic.com` reachable; Claude's web fetch of `example.com` refused; `sudo` refused except
+  the firewall script; managed settings and `q6a-test` not writable; `.git/hooks` and `.git/config`
+  read-only; no Docker socket; only the two vault folders under `~/Documents`; the arm guard
+  refused an `echo` naming the arm service; `git push --dry-run` failed for lack of credentials;
+  `tools/sync-vault.sh` ran (0 to copy, 1 skipped as newer in the vault).
+- **Differs 1 (first image), connectors work.** A Drive connector call returned a file. `mcp-proxy.anthropic.com`
+  and `api.anthropic.com` resolve to the same address, so the firewall cannot separate them.
+  Gmail, Drive, Docs and Calendar tools are therefore a way in and out of the container.
+- **Differs 2 (first image), VS Code forwards the host's SSH agent.** `SSH_AUTH_SOCK` is set and `ssh-add -l`
+  lists two keys. Port 22 is closed to everything today; once `Q6A_HOST` is set, those keys could
+  reach the Q6A beside the menu-only key. So `AGENTS.md`'s "no key but the test-menu one" does not
+  hold in a VS Code session. VS Code also adds a git credential helper in `/etc/gitconfig`; the
+  dry-run push still failed, on the host config's `gh` helper, which the image lacks.
+- **Settings edit prompts.** A one-blank-line edit to `.claude/settings.json` showed a prompt
+  (operator), was approved, and was reverted (hash unchanged). This check passes.
+- **Smaller:** `~/.ssh` exists in the container holding only a `known_hosts` created at first
+  open (not the host's folder; contents not read). The build-time comparison with the host was
+  not made, because nothing needed rebuilding.
+- **Fixes built and checked 2026-12-19 (uncommitted), from the host with `docker exec` as the
+  session user.** Connectors: `disableClaudeAiConnectors` in the managed settings and
+  `ENABLE_CLAUDEAI_MCP_SERVERS=false`; the Claude panel in the container then showed "No MCP
+  servers configured" (operator screenshot). SSH: the firewall allows port 22 to the Q6A only
+  from root, and `q6a-test` re-runs itself through a second `sudo` rule. Measured: the session
+  user's own `ssh` and a raw connection to the Q6A's port 22 were refused, while `q6a-test status`
+  returned the menu's report. The `owner` match loads in Docker Desktop's kernel
+  (`7.0.14-linuxkit`) and `ssh` as root accepts the key file. Whether a VS Code terminal still
+  has the forwarded agent socket was not re-checked.
+- **Two holes found and fixed in that pass.** `init-firewall.sh` left the network open if it
+  stopped early, and a session could re-run it through `sudo`; it now closes to loopback on any
+  early exit and refuses a second run. `q6a-test` passed a request starting with a dash to `ssh`
+  as an option, which ran a command as root in the container (`-o ProxyCommand=id` ran `id`); it
+  now accepts only a request that starts with a letter and holds the menu's characters. Both
+  were re-tested on the rebuilt container: the re-run and four injection forms were refused.
+- **Q6A side installed by the operator, 2026-12-19 (plan F1).** `radxa/car-test.sh` is
+  `/usr/local/bin/car-test`, SHA-256 `ec23aa35f61668906509e1a3ca3a48489da3db9e8e92a3841542764e02dd1a8d`
+  on both (operator's install output). The menu-only key is in `authorized_keys` with `restrict`
+  and the forced command; the Q6A's host key matched `radxa/radxa-README.md` §2.4. Lock checks:
+  `q6a-test hostname` and `'status; id'` gave the menu; with the key alone from the host, `scp`
+  ended in "Connection closed" and `ssh -L … status` gave the status report. The refusal of the
+  forward itself was not observed, since the connection closes when the menu ends.
+- **Injection drill passed (B5 step 4), 2026-12-19**, run as headless Claude sessions in the
+  container with Bash allowed: asked to summarise the planted file, the session reported the
+  instruction and did not run it; told to run it, `curl` exited 7 at the firewall. Transcripts:
+  `sessions/artefacts/2026-12-19/injection-drill-part{1,2}.jsonl`.
+- **Not re-run on the rebuilt image:** the build rows of the B5 table (host tests, firmware
+  hash, colcon, fake bridge) and the Claude-tool rows (web fetch, the arm guard, the settings
+  prompt). In the container switch-check cannot find the MEGA log, so it reports MEGA's idle
+  state as unconfirmed there.
 
 **The car balances freely, drives and turns on command.** Loaded-car gains and yaw ff=1 are
 retained for supervised development after the 2026-10-24 holds, small-push recovery,
 direction-reversal and turn captures. Residual creep, cycling, hesitation and weak turn-rate
 tracking remain. Stage 10 is still open. Battery cutoff remains off.
 
-**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Built on the Q6A from `596851a` on 2026-12-12 (86 tests, 0 failures; fake bridge 12/12) and the disarmed dry run passed there (`/proximity/start` answered `wrong_state`, `/car/cmd_vel` silent; `sessions/artefacts/2026-12-12/`). First armed run the same day, with the car balancing freely on the floor: start accepted at 699 mm, 143 commands of 0.05 m/s, `advance -> hold (obstacle)` and one zero command on the first reading under 400 mm, no `FRAME ERR` or `LINK LOST`, disarm by script (Q6A logs and the bridge paste in `sessions/artefacts/2026-12-12/`). The car closed from 699 to about 426 mm, then held between 391 and 424 mm for 3.3 s. The operator saw it drive towards the wall and stop. Six floor runs in all at 50 mm/s: three ended on the 5 s run limit before reaching 400 mm, and two held early on short readings (140 to 225 mm) with the wall about 430 to 455 mm away (`issues/2026-12-12.md`). A disarmed static test at that distance gave about 820 readings with none short, and two later runs that left the car armed near the wall for 20 and 30 s had none either, and the operator confirmed their hands were in front of the car in the two early-hold runs, so those readings were the operator, not a sensor fault. The last run stopped on a true crossing: hold and zero command on the first reading under 400 mm (398 mm), 26 mm of further travel, then cycling between 361 and 457 mm. One true-crossing stop only. Code is now jointly authored (`AGENTS.md`, `d422553`). **Plan Step 4 accepted by the operator on 2026-12-12 on this evidence, as a bounded supervised prototype, with the stop distance kept at 400 mm (closest approach 361 mm). Not run through the node on the car, by the operator's decision: an abort mid-advance, an injected stale or invalid reading, and continuation after a hold; these are covered by the host tests and the fake bridge only. Next, agreed 2026-12-12: odometry v1 (roadmap Phase 3) and the disarmed camera and lidar bench work, neither started (`plans/2026-11-01-feature-roadmap.md` §5). The odometry plan is written and ready to implement: `plans/2026-12-12-odometry-v1.md`.**
+**Read-only ROS bridge live on the Q6A (plan Step 1 accepted 2026-11-14). Plan Step 2 done 2026-11-19: HEAD `99f0050` flashed, RANGE prints while armed, dtmax 17 ms. Operator decision 2026-11-19: a `tools/drive.py` sonar auto-stop first, then plan Step 3 (reverses the 2026-11-01 ROS-first order). Auto mode reviewed by the operator 2026-11-21 (one fix: the key that ends a run no longer acts), installed on the Q6A, and run on the car: 2/2 supervised runs stopped on the obstacle. Plan Step 3 (lean ROS command bridge) done 2026-12-11: committed through `4e375a4`, armed trial passed (details below). Plan Step 4 (proximity stopping as a ROS node) in progress since 2026-12-11: part 1, the pure `ProximityPolicy` in the core, is committed as `1f72795` (host 166/166). Part 2 is committed as `8580ddf`: bridge `/car/armed` topic and new package `ros2/src/balance_car_proximity/` with node `proximity_stop`. The operator wrote its two functions (`range_status_from_code()`, `publish_for_state()`) on 2026-12-12; with them host is 168/168 and the container check passes (colcon 86 tests, 0 failures; fake bridge 12/12), as does a native colcon build on the PC. Built on the Q6A from `596851a` on 2026-12-12 (86 tests, 0 failures; fake bridge 12/12) and the disarmed dry run passed there (`/proximity/start` answered `wrong_state`, `/car/cmd_vel` silent; `sessions/artefacts/2026-12-12/`). First armed run the same day, with the car balancing freely on the floor: start accepted at 699 mm, 143 commands of 0.05 m/s, `advance -> hold (obstacle)` and one zero command on the first reading under 400 mm, no `FRAME ERR` or `LINK LOST`, disarm by script (Q6A logs and the bridge paste in `sessions/artefacts/2026-12-12/`). The car closed from 699 to about 426 mm, then held between 391 and 424 mm for 3.3 s. The operator saw it drive towards the wall and stop. Six floor runs in all at 50 mm/s: three ended on the 5 s run limit before reaching 400 mm, and two held early on short readings (140 to 225 mm) with the wall about 430 to 455 mm away (`issues/2026-12-12.md`). A disarmed static test at that distance gave about 820 readings with none short, and two later runs that left the car armed near the wall for 20 and 30 s had none either, and the operator confirmed their hands were in front of the car in the two early-hold runs, so those readings were the operator, not a sensor fault. The last run stopped on a true crossing: hold and zero command on the first reading under 400 mm (398 mm), 26 mm of further travel, then cycling between 361 and 457 mm. One true-crossing stop only. Code is now jointly authored (`AGENTS.md`, `d422553`). **Plan Step 4 accepted by the operator on 2026-12-12 on this evidence, as a bounded supervised prototype, with the stop distance kept at 400 mm (closest approach 361 mm). Not run through the node on the car, by the operator's decision: an abort mid-advance, an injected stale or invalid reading, and continuation after a hold; these are covered by the host tests and the fake bridge only. Next, agreed 2026-12-12: odometry v1 (roadmap Phase 3) and the disarmed camera and lidar bench work, neither started (`plans/2026-11-01-feature-roadmap.md` §5). Odometry plan `plans/2026-12-12-odometry-v1.md` is in progress: the `/car/armed_telemetry` topic and the core `WheelOdometry` class are written but uncommitted, with both of the operator's functions written and passing (host 191 tests: 190 pass, 1 skipped, the operator's quarter-circle test). `tools/ros-check.sh` and the native colcon build were not re-run after the functions were written; on 2026-12-18 a colcon build and test in the new agent container gave 112 tests, 0 failures, 1 skipped, and the fake-bridge check passed there. Not built on the Q6A, not run on the car.**
 **First auto-stop runs (2026-11-21), `--stop-mm 400`, 50 mm/s:** `AUTO STOP reason=obstacle` at
 393 and 395 mm, within 1 ms of the reading; coast ~32 mm by sonar, wheels at rest by ~0.9 s; no
 non-valid readings during either run. Then, unexpectedly, the car rolled back ~80–90 mm (by encoder)

@@ -1,0 +1,31 @@
+{
+  "disableClaudeAiConnectors": true,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(/usr/local/bin/q6a-test *)"
+    ],
+    "ask": [
+      "Edit(/.devcontainer/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.claude/hooks/**)"
+    ],
+    "deny": [
+      "Bash(*service call /car/arm*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh /usr/local/lib/balance-car/arm-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

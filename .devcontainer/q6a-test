@@ -1,0 +1,40 @@
+#!/bin/sh
+# Sends one car-test menu command to the Q6A with the menu-only key.
+
+readonly ADDRESS_FILE=/run/balance-car-agent/q6a.env
+readonly ROOT_UID=0
+
+request="$*"
+
+# ssh reads a word starting with a dash as its own option, which can run a command here as root.
+case "$request" in
+    [A-Za-z]*)
+        ;;
+    *)
+        echo "q6a-test: a request starts with a letter, for example: q6a-test status" >&2
+        exit 2
+        ;;
+esac
+
+# The same characters the menu on the Q6A accepts.
+case "$request" in
+    *[!A-Za-z0-9\ ._-]*)
+        echo "q6a-test: only letters, digits, space, dot, dash and underscore are allowed" >&2
+        exit 2
+        ;;
+esac
+
+# The firewall lets only root reach the Q6A's SSH port, so no other ssh or key in a session can.
+if [ "$(id -u)" -ne "$ROOT_UID" ]; then
+    exec sudo -n /usr/local/bin/q6a-test "$request"
+fi
+
+# Read from the read-only mount, not the environment, so a session cannot point it elsewhere.
+q6a_host=$(sed -n 's/^Q6A_HOST=//p' "$ADDRESS_FILE" 2>/dev/null | head -n 1)
+if [ -z "$q6a_host" ]; then
+    echo "q6a-test: no Q6A_HOST line in $ADDRESS_FILE" >&2
+    exit 2
+fi
+
+# The double dash ends ssh's own options, so everything after it is the request.
+exec ssh -F /etc/ssh/q6a-agent.conf -o BatchMode=yes "radxa@$q6a_host" -- "$request"

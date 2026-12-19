@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "allow": [
       "Bash(cmake -B build*)",
       "Bash(cmake --build build*)",
@@ -8,14 +9,7 @@
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git show*)",
-      "Bash(sh .agents/sync-claude-skills.sh*)",
-      "PowerShell(cmake -B build*)",
-      "PowerShell(cmake --build build*)",
-      "PowerShell(ctest *)",
-      "PowerShell(git status*)",
-      "PowerShell(git diff*)",
-      "PowerShell(git log*)",
-      "PowerShell(git show*)"
+      "Bash(sh .agents/sync-claude-skills.sh*)"
     ],
     "ask": [
       "Edit(/src/**)",
@@ -24,17 +18,62 @@
       "Edit(/stm32/**)",
       "Edit(/simulation/**)",
       "Edit(/tests/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.devcontainer/**)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
       "Bash(*--target flash*)",
       "Bash(*openocd*)",
-      "PowerShell(*--target flash*)",
-      "PowerShell(*openocd*)",
+      "Bash(*stm32flash*)",
+      "Bash(*flash.sh*)",
       "Bash(*site_update.py publish*)",
-      "PowerShell(*site_update.py publish*)",
       "Bash(git push*)",
-      "PowerShell(git push*)"
+      "Bash(gh *)",
+      "Bash(sh tools/ros-check.sh*)"
+    ],
+    "deny": [
+      "Bash(*service call /car/arm*)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.local/bin/**)"
     ]
   },
+  "sandbox": {
+    "enabled": false,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "excludedCommands": [
+      "ssh *",
+      "scp *",
+      "sh tools/ros-check.sh *"
+    ],
+    "filesystem": {
+      "allowWrite": [
+        "~/ros_ws",
+        "~/.ros",
+        "~/Documents/Obsidian Vault/Self Balancing Robot"
+      ],
+      "denyRead": ["~/.ssh"]
+    },
+    "network": {
+      "allowedDomains": ["github.com", "codeload.github.com"]
+    }
+  },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/arm-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "startup|resume",

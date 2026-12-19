@@ -1,11 +1,52 @@
 {
     "name": "balance-car-cpp",
     "build": {
-        "dockerfile": "../Dockerfile"
+        "dockerfile": "Dockerfile",
+        "context": "..",
+        "args": {
+            "USERNAME": "${localEnv:USER}",
+            "USER_HOME": "${localEnv:HOME}",
+            "WORKSPACE": "${localWorkspaceFolder}",
+            "CLAUDE_CODE_VERSION": "2.1.351"
+        }
     },
+    "runArgs": [
+        "--cap-add=NET_ADMIN",
+        "--cap-add=NET_RAW"
+    ],
+    "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+    "workspaceFolder": "${localWorkspaceFolder}",
+    "mounts": [
+        "source=balance-car-claude-config,target=${localEnv:HOME}/.claude,type=volume",
+        "source=balance-car-ros-ws,target=${localEnv:HOME}/ros_ws,type=volume",
+        "source=${localEnv:HOME}/.claude/CLAUDE.md,target=${localEnv:HOME}/.claude/CLAUDE.md,type=bind,readonly",
+        "source=${localEnv:HOME}/.config/balance-car-agent/memory,target=/run/balance-car-memory,type=bind",
+        "source=${localEnv:HOME}/.config/balance-car-agent/secrets,target=/run/balance-car-agent,type=bind,readonly",
+        "source=${localEnv:HOME}/opt/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi,target=${localEnv:HOME}/opt/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi,type=bind,readonly",
+        "source=${localEnv:HOME}/Documents/Obsidian Vault/Self Balancing Robot,target=${localEnv:HOME}/Documents/Obsidian Vault/Self Balancing Robot,type=bind",
+        "source=${localEnv:HOME}/Documents/Obsidian Vault/Agent Setup,target=${localEnv:HOME}/Documents/Obsidian Vault/Agent Setup,type=bind,readonly",
+        "source=${localEnv:HOME}/.gitconfig,target=${localEnv:HOME}/.gitconfig,type=bind,readonly",
+        "source=${localEnv:HOME}/.config/git,target=${localEnv:HOME}/.config/git,type=bind,readonly",
+        "source=${localWorkspaceFolder}/.git/hooks,target=${localWorkspaceFolder}/.git/hooks,type=bind,readonly",
+        "source=${localWorkspaceFolder}/.git/config,target=${localWorkspaceFolder}/.git/config,type=bind,readonly"
+    ],
+    "containerEnv": {
+        "CLAUDE_CONFIG_DIR": "${localEnv:HOME}/.claude",
+        "DISABLE_AUTOUPDATER": "1",
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+    },
+    "remoteEnv": {
+        "SSH_AUTH_SOCK": "",
+        "GPG_AGENT_INFO": ""
+    },
+    "postCreateCommand": "sh .devcontainer/container-init.sh",
+    "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+    "waitFor": "postStartCommand",
     "customizations": {
         "vscode": {
             "extensions": [
+                "anthropic.claude-code",
                 "ms-vscode.cpptools",
                 "ms-vscode.cmake-tools",
                 "twxs.cmake"
